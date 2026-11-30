@@ -15,6 +15,15 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: "2026-11-30-receitas-armas",
+    date: "2026-11-30",
+    title: "Receitas de armas e acessórios na Fabricação",
+    items: [
+      "A Fabricação já vem com as receitas de AMT 380, HK P7M10, Ati FX45, Munição de Pistola e de Sub, Empunhadura, Lanterna Tática, Mira Holográfica, Pente Estendido e Silenciador.",
+      "Escolha qualquer uma nas calculadoras para ver o total de materiais e de Real Sujo. Peso, economia e raridade aparecem na receita.",
+    ],
+  },
+  {
     id: "2026-11-26-busca-autocomplete",
     date: "2026-11-26",
     title: "Selects e buscas com autocomplete",
