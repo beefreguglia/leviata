@@ -95,7 +95,9 @@ test.describe("perímetros, agenda e escalação", () => {
     await page.getByRole("dialog").getByRole("button", { name: "Agendar" }).click();
     await expect(page.getByRole("heading", { name: `Corrida ${s}` })).toBeVisible();
 
-    const option = page.getByLabel("Membro da vaga 1").locator("option", { hasText: "Nina Torres" });
+    await page.getByLabel("Membro da vaga 1").click();
+    await page.getByLabel("Membro da vaga 1").fill("Nina Torres");
+    const option = page.getByRole("listbox").getByRole("option").filter({ hasText: "Nina Torres" });
     await expect(option).toHaveText(/ausente/);
     await expect(option).toBeDisabled();
   });

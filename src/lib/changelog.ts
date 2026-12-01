@@ -15,6 +15,17 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: "2026-11-30-propulsao",
+    date: "2026-11-30",
+    title: "Propulsão: mapas do setor e desenvolvimento dos pilotos",
+    items: [
+      "Nova categoria **Propulsão** no menu, para o setor de corrida.",
+      "**Mapa de modulação**: cada região tem a foto do local e o nome da call que usamos na rádio. O modo treino esconde as calls para os P2 praticarem.",
+      "**Mapa tático**: pontos de fuga, becos e pistas de corrida com observações.",
+      "**Desenvolvimento**: ficha de cada piloto com a função (P1/P2), os pontos fortes, as dificuldades, o foco dos treinos e os feedbacks.",
+    ],
+  },
+  {
     id: "2026-11-30-receitas-armas",
     date: "2026-11-30",
     title: "Receitas de armas e acessórios na Fabricação",

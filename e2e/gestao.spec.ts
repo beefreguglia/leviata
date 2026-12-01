@@ -1,10 +1,11 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { as, expectToast, uid, pick } from "./helpers";
 
-/** Escolhe a opção de um <select> pelo começo do texto (ex.: "Alvo x · Soldado"). */
+/** Escolhe a opção do select com busca pelo começo do texto (ex.: "Alvo x · Soldado"). */
 async function selectByText(select: Locator, text: string) {
-  const value = await select.locator("option", { hasText: text }).first().getAttribute("value");
-  await pick(select, value!);
+  await select.click();
+  await select.fill(text);
+  await select.page().getByRole("listbox").getByRole("option").filter({ hasText: text }).first().click();
 }
 
 async function newItem(page: Page, name: string) {

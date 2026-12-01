@@ -7,6 +7,9 @@ import { RANK_PALETTE } from "../src/lib/rank-colors";
 /** Recruta, Membro e Veterano: veem tudo (inclusive a economia), mas não editam. */
 const VER = ["painel.ver", "membros.ver", "hierarquia.ver", "ausencias.criar", "agenda.ver", "escalacoes.ver", "perimetros.ver", "mapa.ver", "lore.ver", "faccoes.ver", "mural.ver", "assistente.ver", "diario.ver", "diario.criar", "lives.ver", "lives.criar", "farm.ver", "fabricacao.ver", "bau.ver", "metas.ver", "encomendas.ver", "vendas.ver"];
 
+/** Tudo da área Propulsão (mapas do setor e fichas dos pilotos): é da G-Corrida. */
+const PROPULSAO = ["modulacao.ver", "modulacao.criar", "modulacao.editar", "modulacao.apagar", "tatico.ver", "tatico.criar", "tatico.editar", "tatico.apagar", "pilotos.ver", "pilotos.criar", "pilotos.editar", "pilotos.apagar"];
+
 /** Patentes (escada): uma por pessoa. */
 export const LEVIATA_RANKS = [
   { name: "Hierarquia", order: 1, color: RANK_PALETTE[0], discordRoleId: "1534404775188238467", permissions: ["admin"] },
@@ -18,7 +21,7 @@ export const LEVIATA_RANKS = [
 /** Setores: um por pessoa. (Comércio só tem o gerente: o cargo do setor é o próprio G-Comércio.) */
 export const LEVIATA_SECTORS = [
   { name: "Vanguarda", description: "Ações", order: 1, color: "#f75a68", discordRoleId: "1568727339481956553" },
-  { name: "Propulsão", description: "Corrida", order: 2, color: "#fba94c", discordRoleId: "1568727551264821409" },
+  { name: "Propulsão", description: "Corrida", order: 2, color: "#fba94c", discordRoleId: "1568727551264821409", permissions: ["modulacao.ver", "tatico.ver"] },
   { name: "Vigília", description: "Investigativa", order: 3, color: "#8b7cf6", discordRoleId: "1568727668290093197", permissions: ["dossie.ver", "dossie.criar", "dossie.editar", "dossie.apagar"] },
   { name: "Comércio", description: "Vendas e encomendas", order: 4, color: "#04d361", discordRoleId: "1534404775171330106" },
 ];
@@ -33,7 +36,7 @@ export const LEVIATA_MANAGEMENTS = [
     permissions: ["painel.ver", "membros.ver", "hierarquia.ver", "ausencias.criar", "agenda.ver", "escalacoes.ver", "perimetros.ver", "mapa.ver", "lore.ver", "faccoes.ver", "mural.ver", "assistente.ver", "diario.ver", "diario.criar", "lives.ver", "lives.criar", "farm.ver", "fabricacao.ver", "bau.ver", "metas.ver", "encomendas.ver", "vendas.ver", "lore.criar", "lore.editar", "lore.apagar", "faccoes.criar", "faccoes.editar", "faccoes.apagar", "diario.editar", "diario.apagar", "farm.criar", "farm.editar", "farm.apagar", "fabricacao.criar", "fabricacao.editar", "fabricacao.apagar", "mural.criar", "mural.editar", "mural.apagar", "mapa.criar", "mapa.editar", "mapa.apagar", "lives.editar", "lives.apagar", "agenda.criar", "agenda.editar", "agenda.apagar", "escalacoes.editar", "perimetros.criar", "perimetros.editar", "perimetros.apagar", "bau.criar", "bau.editar", "bau.apagar", "metas.criar", "metas.editar", "metas.apagar", "encomendas.criar", "encomendas.editar", "encomendas.apagar", "vendas.criar", "vendas.apagar"],
   },
   { name: "G-Ação", order: 2, sector: "Vanguarda", discordRoleId: "1534404775171330107", permissions: ["painel.ver", "membros.ver", "hierarquia.ver", "ausencias.criar", "agenda.ver", "escalacoes.ver", "perimetros.ver", "mapa.ver", "lore.ver", "faccoes.ver", "mural.ver", "assistente.ver", "diario.ver", "diario.criar", "lives.ver", "lives.criar", "agenda.criar", "agenda.editar", "agenda.apagar", "escalacoes.editar", "perimetros.criar", "perimetros.editar", "perimetros.apagar"] },
-  { name: "G-Corrida", order: 3, sector: "Propulsão", discordRoleId: "1568731925768835082", permissions: ["painel.ver", "membros.ver", "hierarquia.ver", "ausencias.criar", "agenda.ver", "escalacoes.ver", "perimetros.ver", "mapa.ver", "lore.ver", "faccoes.ver", "mural.ver", "assistente.ver", "diario.ver", "diario.criar", "lives.ver", "lives.criar", "agenda.criar", "agenda.editar", "agenda.apagar", "escalacoes.editar", "perimetros.criar", "perimetros.editar", "perimetros.apagar"] },
+  { name: "G-Corrida", order: 3, sector: "Propulsão", discordRoleId: "1568731925768835082", permissions: ["painel.ver", "membros.ver", "hierarquia.ver", "ausencias.criar", "agenda.ver", "escalacoes.ver", "perimetros.ver", "mapa.ver", "lore.ver", "faccoes.ver", "mural.ver", "assistente.ver", "diario.ver", "diario.criar", "lives.ver", "lives.criar", "agenda.criar", "agenda.editar", "agenda.apagar", "escalacoes.editar", "perimetros.criar", "perimetros.editar", "perimetros.apagar", ...PROPULSAO] },
   { name: "G-Investigativa", order: 4, sector: "Vigília", discordRoleId: "1534404775171330104", permissions: ["painel.ver", "membros.ver", "hierarquia.ver", "ausencias.criar", "agenda.ver", "escalacoes.ver", "perimetros.ver", "mapa.ver", "lore.ver", "faccoes.ver", "mural.ver", "assistente.ver", "diario.ver", "diario.criar", "lives.ver", "lives.criar", "lore.criar", "lore.editar", "lore.apagar", "faccoes.criar", "faccoes.editar", "faccoes.apagar", "diario.editar", "diario.apagar", "farm.criar", "farm.editar", "farm.apagar", "fabricacao.criar", "fabricacao.editar", "fabricacao.apagar", "mural.criar", "mural.editar", "mural.apagar", "mapa.criar", "mapa.editar", "mapa.apagar", "lives.editar", "lives.apagar", "dossie.ver", "dossie.criar", "dossie.editar", "dossie.apagar"] },
   {
     name: "G-Comércio",

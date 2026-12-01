@@ -20,6 +20,7 @@ const DETAIL: Record<string, string> = {
   "/fabricacao": "Receita",
   "/perimetros": "Perímetro",
   "/agenda": "Evento",
+  "/propulsao/pilotos": "Ficha",
 };
 
 /** Breadcrumb a partir da URL: Seção › Módulo › subpágina. */

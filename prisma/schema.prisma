@@ -74,13 +74,16 @@ model Member {
   flyers        Flyer[]            @relation("FlyerAuthor")
   streams       StreamChannel[]
 
-  dossiers      Dossier[]     @relation("DossierAuthor")
-  mapPins       MapPin[]      @relation("MapPinAuthor")
-  perimeters    Perimeter[]   @relation("PerimeterAuthor")
-  eventsCreated Event[]       @relation("EventCreatedBy")
-  attendances   Attendance[]
-  lineupSlots   LineupSlot[]
-  eventReports  EventReport[] @relation("EventReportAuthor")
+  dossiers       Dossier[]       @relation("DossierAuthor")
+  mapPins        MapPin[]        @relation("MapPinAuthor")
+  propulsionPins PropulsionPin[] @relation("PropulsionPinAuthor")
+  pilotProfile   PilotProfile?   @relation("PilotProfile")
+  pilotFeedbacks PilotFeedback[] @relation("PilotFeedbackAuthor")
+  perimeters     Perimeter[]     @relation("PerimeterAuthor")
+  eventsCreated  Event[]         @relation("EventCreatedBy")
+  attendances    Attendance[]
+  lineupSlots    LineupSlot[]
+  eventReports   EventReport[]   @relation("EventReportAuthor")
 
   vaultMoves       VaultTransaction[] @relation("VaultMember")
   vaultCreated     VaultTransaction[] @relation("VaultCreatedBy")
@@ -520,6 +523,78 @@ model MapPin {
   faction     Faction?   @relation(fields: [factionId], references: [id], onDelete: SetNull)
   authorId    String?
   author      Member?    @relation("MapPinAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+}
+
+/// Qual mapa do setor de Propulsão o marcador pertence.
+enum PropulsionMap {
+  MODULACAO
+  TATICO
+}
+
+/// Tipo do marcador: REGIAO no mapa de modulação; os outros no mapa tático.
+enum PropulsionKind {
+  REGIAO
+  FUGA
+  BECO
+  PISTA
+  OUTRO
+}
+
+/// Marcador dos mapas do setor de Propulsão. x/y em pixels da imagem do mapa da cidade.
+model PropulsionPin {
+  id        String         @id @default(cuid())
+  map       PropulsionMap
+  kind      PropulsionKind @default(OUTRO)
+  /// nome do lugar ou da região
+  title     String
+  /// nome usado na rádio (mapa de modulação)
+  callName  String?
+  notes     String?
+  x         Float
+  y         Float
+  imageIds  String[]
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+
+  authorId String?
+  author   Member? @relation("PropulsionPinAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@index([map])
+}
+
+enum PilotRole {
+  P1
+  P2
+}
+
+/// Ficha de desenvolvimento de um piloto do setor de Propulsão.
+model PilotProfile {
+  id           String     @id @default(cuid())
+  role         PilotRole?
+  strengths    String?
+  difficulties String?
+  /// no que focar nos treinos
+  focus        String?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  memberId  String          @unique
+  member    Member          @relation("PilotProfile", fields: [memberId], references: [id], onDelete: Cascade)
+  feedbacks PilotFeedback[]
+}
+
+/// Feedback registrado na ficha do piloto (treinos, corridas, conversas).
+model PilotFeedback {
+  id        String   @id @default(cuid())
+  text      String
+  createdAt DateTime @default(now())
+
+  profileId String
+  profile   PilotProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  authorId  String?
+  author    Member?      @relation("PilotFeedbackAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@index([profileId, createdAt])
 }
 
 /// Perímetro de uma ação: título + foto vista de cima (tipo mapa).

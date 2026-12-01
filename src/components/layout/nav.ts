@@ -1,6 +1,6 @@
 import type { Permission } from "@/lib/permissions";
 import {
-  BookOpenIcon, CalendarDaysIcon, CoinsIcon, ExternalLinkIcon, HomeIcon, IdCardIcon, LayoutListIcon, MegaphoneIcon,
+  BookOpenIcon, CalendarDaysIcon, CarIcon, CoinsIcon, ExternalLinkIcon, HomeIcon, IdCardIcon, LayoutListIcon, MegaphoneIcon,
   ScrollTextIcon, UsersIcon, type AppIcon,
 } from "@/components/icons";
 
@@ -43,6 +43,15 @@ export const NAV_MAIN: NavSection[] = [
       { href: "/escalacoes", label: "Escalações", perm: "escalacoes.ver" },
       { href: "/perimetros", label: "Perímetros", perm: "perimetros.ver" },
       { href: "/mapa", label: "Mapa", perm: "mapa.ver" },
+    ],
+  },
+  {
+    label: "Propulsão",
+    icon: CarIcon,
+    items: [
+      { href: "/propulsao/modulacao", label: "Mapa de modulação", perm: "modulacao.ver" },
+      { href: "/propulsao/mapa-tatico", label: "Mapa tático", perm: "tatico.ver" },
+      { href: "/propulsao/pilotos", label: "Desenvolvimento", perm: "pilotos.ver" },
     ],
   },
   {

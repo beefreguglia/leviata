@@ -1,6 +1,6 @@
 import type {
   DiaryKind,
-  AttendanceStatus, EventKind, EventResult, EventStatus, MapPinCategory,
+  AttendanceStatus, EventKind, EventResult, EventStatus, MapPinCategory, PilotRole, PropulsionKind,
   AbsenceStatus, DossierStatus, FactionEventKind, FactionRelation, LoreCategory, MemberStatus, NoticePriority, Risk, StreamPlatform,
 } from "@/generated/prisma/client";
 
@@ -106,6 +106,22 @@ export const PIN_CATEGORY: Record<MapPinCategory, { label: string; color: string
   TERRITORIO: { label: "Território", color: "#eb8a1d" },
   ALVO: { label: "Alvo de ação", color: "#f75a68" },
   OUTRO: { label: "Outro", color: "#8d8d99" },
+};
+
+/** Tipos de marcação do mapa tático (Propulsão). */
+export const TACTICAL_KIND = {
+  FUGA: { label: "Ponto de fuga", color: "#5cf0fa" },
+  BECO: { label: "Beco", color: "#fba94c" },
+  PISTA: { label: "Pista de corrida", color: "#04d361" },
+  OUTRO: { label: "Outro", color: "#8d8d99" },
+} as const satisfies Record<Exclude<PropulsionKind, "REGIAO">, { label: string; color: string }>;
+
+/** Cor dos marcadores do mapa de modulação. */
+export const REGION_COLOR = "#06d4ec";
+
+export const PILOT_ROLE: Record<PilotRole, { label: string; description: string; className: string }> = {
+  P1: { label: "P1", description: "Piloto principal", className: "bg-cyan-low text-cyan-light" },
+  P2: { label: "P2", description: "Copiloto (rádio e modulação)", className: "bg-warning-low text-warning" },
 };
 
 export const EVENT_KIND: Record<EventKind, { label: string; className: string; dot: string }> = {

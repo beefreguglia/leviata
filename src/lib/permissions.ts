@@ -56,6 +56,18 @@ export const PERMISSION_AREAS = [
     ],
   },
   {
+    label: "Propulsão",
+    areas: [
+      { key: "modulacao", label: "Mapa de modulação", ops: { ver: "Ver o mapa de modulação e treinar as calls", criar: "Marcar regiões e calls", editar: "Editar regiões e calls", apagar: "Apagar regiões" } },
+      { key: "tatico", label: "Mapa tático", ops: { ver: "Ver o mapa tático", criar: "Marcar fugas, becos e pistas", editar: "Editar marcações", apagar: "Apagar marcações" } },
+      {
+        key: "pilotos",
+        label: "Desenvolvimento dos pilotos",
+        ops: { ver: "Ver as fichas dos pilotos", criar: "Criar fichas e registrar feedback", editar: "Editar fichas", apagar: "Apagar fichas e feedbacks" },
+      },
+    ],
+  },
+  {
     label: "Economia",
     areas: [
       { key: "farm", label: "Farm", ops: { ver: "Ver os guias de farm", criar: "Criar guias", editar: "Editar guias", apagar: "Apagar guias" } },

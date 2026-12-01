@@ -276,6 +276,12 @@
 .leviata-pin:hover span { transform: scale(1.4); }
 .leviata-pin.is-selected span { transform: scale(1.6); box-shadow: 0 0 0 1.5px var(--grey-950), 0 0 0 3px var(--c); }
 .leaflet-container.is-adding { cursor: crosshair; }
+/* nome da call sobre a região (mapa de modulação) */
+.leaflet-tooltip.leviata-call {
+  background: var(--grey-900); color: var(--grey-100); border: 1px solid var(--grey-700); border-radius: 9999px;
+  padding: 2px 8px; font: 700 11px/16px var(--font-sans, sans-serif); box-shadow: none; white-space: nowrap;
+}
+.leaflet-tooltip.leviata-call::before { display: none; }
 /* paradas das rotas de coleta: número numa bolinha na cor da rota */
 .leviata-stop { display: flex; align-items: center; justify-content: center; background: none; border: 0; }
 .leviata-stop span {
