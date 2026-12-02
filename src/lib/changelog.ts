@@ -15,6 +15,17 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: "2026-12-02-quadro-investigativo",
+    date: "2026-12-02",
+    title: "Quadro investigativo, Dossiê em cartões e receitas revisadas",
+    items: [
+      "Página nova **Quadro investigativo** (em Cidade): facções, pessoas do dossiê, diário, lore, histórico das facções e lugares do mapa num quadro só, ligados por barbantes. As ligações aparecem sozinhas, inclusive quando um texto cita o nome de uma facção ou pessoa.",
+      "Clique num cartão para ver as ligações dele e abrir a página de origem. A Investigativa pode arrastar os cartões, **colar pistas** e **puxar barbantes** com legenda.",
+      "O **Dossiê** agora mostra um cartão por pessoa (foto, facção, telefone, ID e placas), com a borda na cor da facção e as fichas agrupadas por facção.",
+      "Fabricação: nova receita de **Munição de Rifle**; Munição de Pistola, Ati FX45 e Pente Estendido atualizadas com a planilha nova da gerência.",
+    ],
+  },
+  {
     id: "2026-11-30-propulsao",
     date: "2026-11-30",
     title: "Propulsão: mapas do setor e desenvolvimento dos pilotos",

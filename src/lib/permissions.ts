@@ -89,6 +89,7 @@ export const PERMISSION_AREAS = [
         ops: { ver: "Ler o diário", criar: "Registrar acontecimentos (e mexer nos próprios)", editar: "Editar os registros dos outros", apagar: "Apagar os registros dos outros" },
       },
       { key: "dossie", label: "Dossiê", ops: { ver: "Ver o dossiê", criar: "Criar fichas", editar: "Editar fichas, placas e vínculos", apagar: "Apagar fichas" } },
+      { key: "quadro", label: "Quadro investigativo", ops: { ver: "Ver o quadro investigativo", editar: "Arrumar o quadro: mover cartões, colar pistas e puxar barbantes" } },
     ],
   },
   {

@@ -74,6 +74,7 @@ export const NAV_MAIN: NavSection[] = [
       { href: "/diario", label: "Diário", perm: "diario.ver" },
       { href: "/faccoes", label: "Facções", perm: "faccoes.ver" },
       { href: "/dossie", label: "Dossiê", perm: "dossie.ver" },
+      { href: "/quadro", label: "Quadro investigativo", perm: "quadro.ver" },
     ],
   },
   {

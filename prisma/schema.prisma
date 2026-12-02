@@ -79,6 +79,8 @@ model Member {
   propulsionPins PropulsionPin[] @relation("PropulsionPinAuthor")
   pilotProfile   PilotProfile?   @relation("PilotProfile")
   pilotFeedbacks PilotFeedback[] @relation("PilotFeedbackAuthor")
+  boardNotes     BoardNote[]     @relation("BoardNoteAuthor")
+  boardLinks     BoardLink[]     @relation("BoardLinkAuthor")
   perimeters     Perimeter[]     @relation("PerimeterAuthor")
   eventsCreated  Event[]         @relation("EventCreatedBy")
   attendances    Attendance[]
@@ -1026,4 +1028,37 @@ model MapRouteProgress {
   updatedAt DateTime @updatedAt
 
   @@id([memberId, routeKey])
+}
+
+/// Quadro investigativo: posição de um cartão arrumado à mão (ex.: "pessoa:<id>", "pista:<id>").
+model BoardPosition {
+  nodeId    String   @id
+  x         Float
+  y         Float
+  updatedAt DateTime @updatedAt
+}
+
+/// Pista colada no quadro investigativo.
+model BoardNote {
+  id        String   @id @default(cuid())
+  text      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  authorId String?
+  author   Member? @relation("BoardNoteAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+}
+
+/// Barbante puxado à mão entre dois cartões do quadro (ids no formato de `BoardPosition.nodeId`).
+model BoardLink {
+  id        String   @id @default(cuid())
+  fromId    String
+  toId      String
+  label     String?
+  createdAt DateTime @default(now())
+
+  authorId String?
+  author   Member? @relation("BoardLinkAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@unique([fromId, toId])
 }

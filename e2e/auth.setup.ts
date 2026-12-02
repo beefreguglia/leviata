@@ -18,7 +18,7 @@ setup("aquecer páginas", async ({ browser }) => {
     "/mural", "/lore", "/lore/novo", "/diario", "/faccoes", "/fabricacao", "/farm", "/farm/novo", "/lives", "/sem-acesso",
     "/mapa", "/perimetros", "/perimetros/novo", "/agenda", "/escalacoes",
     "/bau", "/metas", "/encomendas", "/punicoes", "/dossie",
-    "/propulsao/modulacao", "/propulsao/mapa-tatico", "/propulsao/pilotos",
+    "/propulsao/modulacao", "/propulsao/mapa-tatico", "/propulsao/pilotos", "/quadro",
   ]) {
     await page.goto(path, { timeout: 120_000 });
   }

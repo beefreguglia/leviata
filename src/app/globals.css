@@ -292,3 +292,10 @@
 .leviata-stop:hover span { transform: scale(1.2); }
 .leviata-stop.is-done span { background: var(--grey-600); color: var(--grey-300); opacity: 0.7; }
 .leviata-stop.is-next span { transform: scale(1.35); box-shadow: 0 0 0 2px #fff, 0 0 14px 2px var(--c); }
+
+/* Quadro investigativo: fundo escuro pontilhado, como um painel de cortiça à noite. */
+@utility board-surface {
+  background-color: var(--background);
+  background-image: radial-gradient(rgb(255 255 255 / 0.07) 1px, transparent 1px);
+  background-size: 24px 24px;
+}

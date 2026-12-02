@@ -57,6 +57,13 @@ import {
   PackageIcon as H_PackageIcon,
   PencilEdit02Icon as H_PencilEdit02Icon,
   PinIcon as H_PinIcon,
+  Call02Icon as H_Call02Icon,
+  Unlink01Icon as H_Unlink01Icon,
+  Link01Icon as H_Link01Icon,
+  StickyNote01Icon as H_StickyNote01Icon,
+  CenterFocusIcon as H_CenterFocusIcon,
+  ZoomOutAreaIcon as H_ZoomOutAreaIcon,
+  ZoomInAreaIcon as H_ZoomInAreaIcon,
   PinOffIcon as H_PinOffIcon,
   Plant01Icon as H_Plant01Icon,
   PlusSignIcon as H_PlusSignIcon,
@@ -155,6 +162,13 @@ export const PackageIcon = icon(H_PackageIcon, "PackageIcon");
 export const PanelLeftIcon = icon(H_SidebarLeftIcon, "PanelLeftIcon");
 export const PencilIcon = icon(H_PencilEdit02Icon, "PencilIcon");
 export const PinIcon = icon(H_PinIcon, "PinIcon");
+export const PhoneIcon = icon(H_Call02Icon, "PhoneIcon");
+export const ZoomInIcon = icon(H_ZoomInAreaIcon, "ZoomInIcon");
+export const ZoomOutIcon = icon(H_ZoomOutAreaIcon, "ZoomOutIcon");
+export const FitScreenIcon = icon(H_CenterFocusIcon, "FitScreenIcon");
+export const StickyNoteIcon = icon(H_StickyNote01Icon, "StickyNoteIcon");
+export const LinkIcon = icon(H_Link01Icon, "LinkIcon");
+export const UnlinkIcon = icon(H_Unlink01Icon, "UnlinkIcon");
 export const PinOffIcon = icon(H_PinOffIcon, "PinOffIcon");
 export const PlusIcon = icon(H_PlusSignIcon, "PlusIcon");
 export const RadioIcon = icon(H_LiveStreaming02Icon, "RadioIcon");

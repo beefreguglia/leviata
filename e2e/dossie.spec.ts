@@ -20,6 +20,11 @@ test.describe("dossiê (liderança)", () => {
       await expect(page.getByRole("dialog")).toHaveCount(0);
     }
 
+    // fichas sem facção ficam no grupo "Sem facção", em cartões
+    const semFaccao = page.getByRole("region", { name: "Sem facção" });
+    await expect(semFaccao.getByTestId("dossier-row").filter({ hasText: name })).toBeVisible();
+    await expect(semFaccao.getByTestId("dossier-row").filter({ hasText: name })).toContainText("Sem telefone");
+
     await page.getByTestId("dossier-row").filter({ hasText: name, visible: true }).click();
     // primeira visita à ficha compila a rota no servidor de teste
     await expect(page.getByRole("heading", { name })).toBeVisible({ timeout: 30_000 });
