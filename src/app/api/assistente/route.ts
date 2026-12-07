@@ -5,13 +5,20 @@ import { isGone } from "@/lib/members";
 import { consumeQuota, fakeCompletion, HISTORY_LIMIT, QuotaError, runAssistant } from "@/lib/ai/assistant";
 import { AiUnavailableError, aiConfigured, createCompletion, isFakeAi } from "@/lib/ai/providers";
 
+const attachmentSchema = z.object({ id: z.string().regex(/^\w{1,40}$/), name: z.string().max(200), width: z.number().int().min(0), height: z.number().int().min(0) });
+
 const bodySchema = z.object({
   messages: z
-    .array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().max(4000) }))
+    .array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().max(8000), attachments: z.array(attachmentSchema).max(8).optional() }))
     .min(1)
     .transform((m) => m.slice(-HISTORY_LIMIT)),
   page: z.string().max(200).nullable().optional(),
+  /** o que aconteceu com os cartões anteriores (o modelo só vê o texto da conversa) */
+  cards: z.array(z.object({ title: z.string().max(200), status: z.enum(["confirmado", "cancelado", "aguardando"]) })).max(20).optional(),
 });
+
+/** Várias rodadas de consulta e preparo podem passar do tempo padrão. */
+export const maxDuration = 60;
 
 /** Chat do assistente: recebe a conversa e devolve a resposta + cartões de ação para confirmar. */
 export async function POST(request: Request) {
@@ -26,7 +33,7 @@ export async function POST(request: Request) {
   try {
     await consumeQuota(viewer.user.id);
     const complete = isFakeAi() ? fakeCompletion : createCompletion();
-    return NextResponse.json(await runAssistant(viewer, body.data.messages, complete, body.data.page ?? null));
+    return NextResponse.json(await runAssistant(viewer, body.data.messages, complete, body.data.page ?? null, body.data.cards));
   } catch (err) {
     if (err instanceof QuotaError) return NextResponse.json({ error: err.message }, { status: 429 });
     if (err instanceof AiUnavailableError) return NextResponse.json({ error: err.message }, { status: 503 });

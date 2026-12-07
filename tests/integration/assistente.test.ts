@@ -32,7 +32,8 @@ describe("assistente", () => {
   it("as ferramentas e o guia seguem as permissões do membro", async () => {
     await setRankPerms("Recruta", ["painel.ver", "assistente.ver", "agenda.ver"]);
     const recruta = await viewerAs("dev-recruta");
-    expect(toolsFor(recruta).map((t) => t.name)).toEqual(["ver_agenda"]);
+    // agenda + o que qualquer membro do painel faz com as próprias coisas
+    expect(toolsFor(recruta).map((t) => t.name)).toEqual(["ver_ausencias", "cancelar_ausencia", "ver_punicoes", "atualizar_meu_registro", "ver_agenda", "marcar_presenca", "ver_regras"]);
     const prompt = systemPrompt(recruta, "/agenda");
     expect(prompt).toContain("Agenda (/agenda)");
     expect(prompt).not.toContain("Baú");
@@ -73,6 +74,35 @@ describe("assistente", () => {
     expect(r.pending).toHaveLength(0);
     expect(seen[1][0].at(-1)?.content).toContain("não está disponível");
     expect(seen[2][0].at(-1)?.content).toContain("Argumentos inválidos");
+  });
+
+  it("manda só as ferramentas das áreas do assunto e abre as outras quando o modelo pede", async () => {
+    const v = await viewerAs("dev-lider");
+    const { fn, seen } = scripted(toolCall("abrir_areas", { areas: ["vendas", "inventada"] }), { role: "assistant", content: "ok" });
+    await runAssistant(v, [{ role: "user", content: "cria um perímetro" }], fn);
+    const names = seen.map(([, tools]) => tools.map((t) => t.function.name));
+    expect(names[0]).toEqual(["abrir_areas", "ver_perimetros", "criar_perimetro", "editar_perimetro", "apagar_perimetro"]);
+    expect(names[1]).toEqual(expect.arrayContaining(["criar_perimetro", "registrar_venda"]));
+  });
+
+  it("conta ao modelo os anexos e o que aconteceu com os cartões", async () => {
+    const v = await viewerAs("dev-lider");
+    const { fn, seen } = scripted({ role: "assistant", content: "ok" });
+    await runAssistant(v, [{ role: "user", content: "usa essa foto", attachments: [{ id: "up1", name: "a.png", width: 10, height: 20 }] }], fn, null, [{ title: "Criar ficha: Drake", status: "confirmado" }]);
+    expect(seen[0][0][0].content).toContain("Criar ficha: Drake: confirmado");
+    expect(seen[0][0][1].content).toContain("id up1, 10x20");
+  });
+
+  it("se a cota acaba no meio, os cartões já preparados continuam valendo", async () => {
+    const v = await viewerAs("dev-soldado");
+    const { fn } = scripted(toolCall("registrar_diario", { titulo: "Perseguição", tipo: "POLICIA", detalhes: null }));
+    let n = 0;
+    const r = await runAssistant(v, [{ role: "user", content: "diário" }], async (...a) => {
+      if (n++) throw new Error("sem cota");
+      return fn(...a);
+    });
+    expect(r.pending).toHaveLength(1);
+    expect(r.reply).toContain("confirme");
   });
 
   it("confirmar sem permissão é barrado pela própria ação", async () => {

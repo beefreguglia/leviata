@@ -15,6 +15,16 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: "2026-12-07-assistente-completo",
+    date: "2026-12-07",
+    title: "O Assistente agora faz tudo que você faz no painel",
+    items: [
+      "Peça no chat e o **Assistente** consulta, cria, edita ou apaga em todas as áreas que o seu cargo libera: membros, agenda, baú, encomendas, vendas, dossiê, quadro, mural e as outras.",
+      "Antes de salvar ele mostra um cartão com o que vai mudar (**antes → depois**). Nada muda até você clicar em **Confirmar**. Com vários pedidos de uma vez, use **Confirmar todos**.",
+      "Dá para **anexar ou colar imagens** na conversa (prints do dossiê, flyers, perímetros) e marcar lugares clicando no mapa dentro do próprio chat.",
+    ],
+  },
+  {
     id: "2026-12-02-quadro-investigativo",
     date: "2026-12-02",
     title: "Quadro investigativo, Dossiê em cartões e receitas revisadas",

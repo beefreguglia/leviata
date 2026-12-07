@@ -17,6 +17,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Membro fora da fac = `isGone(status)` / `inFactionWhere` (`src/lib/members.ts`), nunca `status !== "EXPULSO"`.
 - shadcn aqui é Base UI: use `render`, não `asChild`; navegação com cara de botão = `LinkButton`.
 - Testes: `npm test` (unit + integração no banco de teste) e `npm run test:e2e` (Playwright). Cada módulo novo ganha `tests/integration/<modulo>.test.ts` e `e2e/<modulo>.spec.ts`.
+- Assistente (IA): faz tudo que a tela faz. Server Action nova = chave em `src/lib/ai/action-keys.ts`, linha em `src/lib/ai/actions.ts`, ferramenta no catálogo da área (`src/lib/ai/catalog/`) e uso em `tests/integration/assistente-acoes.test.ts` (o teste falha se faltar). Consulta nova mostra só o que a página mostra para aquele cargo.
 - `cacheComponents` está desligado de propósito (painel todo autenticado).
 - Depois de criar rotas, rode `npx next typegen` antes de `tsc`.
 

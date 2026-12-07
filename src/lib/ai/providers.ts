@@ -138,7 +138,7 @@ export function createCompletion({
             messages,
             ...(tools.length ? { tools, tool_choice: "auto" } : {}),
             temperature: 0.3,
-            max_tokens: 1200,
+            max_tokens: 2048,
             ...e.extra,
           }),
           signal: AbortSignal.timeout(timeoutMs),

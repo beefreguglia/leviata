@@ -38,9 +38,11 @@ export default async function PainelLayout({ children }: LayoutProps<"/">) {
     viewer.can("metas.ver") && "Quanto falta da minha meta de farm?",
     viewer.can("agenda.ver") && "O que tem na agenda essa semana?",
     viewer.can("diario.criar") && "Registra no diário: perseguição da polícia na ponte agora há pouco",
+    viewer.can("dossie.criar") && "Cria uma ficha no dossiê",
+    viewer.can("membros.patente") && "Quero promover um membro",
     viewer.can("ausencias.criar") && "Quero avisar que vou ficar fora de sexta a domingo",
     "O que eu consigo fazer no painel?",
-  ].filter((s): s is string => Boolean(s)).slice(0, 4);
+  ].filter((s): s is string => Boolean(s)).slice(0, 5);
 
   return (
     // altura travada na tela: o header fica fixo e só o conteúdo do card rola
