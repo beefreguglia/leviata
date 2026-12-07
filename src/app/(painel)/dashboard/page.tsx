@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { CalendarDaysIcon, ChevronRightIcon, ClockIcon, PackageIcon, RadioIcon, TargetIcon, UserXIcon, UsersIcon, WalletIcon } from "@/components/icons";
 import { allBalances } from "@/lib/vault";
 import { weeklyGoals } from "@/lib/goals";
+import { botDataFor, profilesByDiscordId } from "@/lib/bot-lvt";
 import { noticeInclude } from "@/lib/polls";
 import { money } from "@/lib/finance";
 import { after } from "next/server";
@@ -11,6 +12,7 @@ import { ATTENDANCE, STREAM_PLATFORM } from "@/lib/labels";
 import { StatusBadge } from "@/components/status-badge";
 import { STREAM_URL } from "@/lib/streams";
 import { NoticeCard } from "../mural/notice-card";
+import { Highlights, SalesRanking } from "../ranking/parts";
 import { db } from "@/lib/db";
 import { getViewer } from "@/lib/session";
 import { activeAbsenceWhere } from "@/lib/absences";
@@ -63,7 +65,7 @@ export default async function DashboardPage() {
   const canManage = viewer.can("ausencias.ver");
   after(() => refreshStreamsIfStale().catch((err) => console.error("Falha ao atualizar lives:", err)));
   const canFinance = viewer.can("bau.criar") || viewer.can("bau.editar") || viewer.can("bau.apagar");
-  const [activeCount, absentNow, pendingCount, recent, pinnedNotices, liveNow, nextEvents, balances, myGoals, pendingDeliveries, balanceHistory] = await Promise.all([
+  const [activeCount, absentNow, pendingCount, recent, pinnedNotices, liveNow, nextEvents, balances, myGoals, pendingDeliveries, balanceHistory, bot, profiles] = await Promise.all([
     db.member.count({ where: { status: "ATIVO" } }),
     canManage
       ? db.absence.findMany({ where: activeAbsenceWhere(now), include: { member: true }, orderBy: { endsAt: "asc" } })
@@ -92,8 +94,12 @@ export default async function DashboardPage() {
     viewer.member ? weeklyGoals(now, viewer.member.id) : Promise.resolve(null),
     canFinance ? db.vaultTransaction.count({ where: { status: "PENDENTE" } }) : Promise.resolve(0),
     canFinance ? vaultHistory(now) : Promise.resolve([]),
+    botDataFor(viewer, now),
+    profilesByDiscordId(viewer),
   ]);
   const myRow = myGoals?.rows[0];
+  // o bot envia pelo menos 1× por hora: dados de mais de 2 dias não são mais "desta semana"
+  const discord = bot && now.getTime() - bot.sentAt.getTime() < 2 * 86400_000 ? bot : null;
 
   const firstName = (viewer.member?.rpName ?? viewer.user.username).split(" ")[0];
 
@@ -124,7 +130,7 @@ export default async function DashboardPage() {
         </h1>
       </FadeIn>
 
-      <Stagger className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <Stagger className="grid items-start grid-cols-2 gap-4 lg:grid-cols-4">
         <StaggerItem>
           <Stat label="Membros ativos" value={activeCount} icon={UsersIcon} href="/membros" />
         </StaggerItem>
@@ -146,7 +152,7 @@ export default async function DashboardPage() {
       </Stagger>
 
       {(balances || myRow?.hasGoals) && (
-        <FadeIn delay={0.03} className="mt-10 grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
+        <FadeIn delay={0.03} className="mt-10 grid items-start gap-4 lg:grid-cols-2 [&>*]:min-w-0">
           {balances && (
             <Link href="/bau" className="glass-card glass-card-interactive flex flex-col gap-3 rounded-card p-6" data-testid="dashboard-vault">
               <span className="flex items-center gap-2 text-sm font-bold text-grey-200">
@@ -196,13 +202,32 @@ export default async function DashboardPage() {
         </FadeIn>
       )}
 
+      {discord && (discord.highlights?.semana || discord.highlights?.mes || discord.ranking) && (
+        <FadeIn delay={0.04} className="mt-10 flex flex-col gap-6" data-testid="dashboard-ranking">
+          <Highlights data={discord.highlights} profiles={profiles} />
+          {discord.ranking && (
+            <SalesRanking
+              data={discord.ranking}
+              profiles={profiles}
+              myId={viewer.user.discordId}
+              limit={5}
+              action={
+                <Link href="/ranking" className="text-sm text-cyan-light hover:underline">
+                  Ver ranking
+                </Link>
+              }
+            />
+          )}
+        </FadeIn>
+      )}
+
       {pinnedNotices.length > 0 && (
         <FadeIn delay={0.05} className="mt-10 flex flex-col gap-3">
           <div className="flex items-center justify-between">
             <h2 className="type-h2 text-grey-300">Mural</h2>
             <Link href="/mural" className="text-sm text-cyan-light hover:underline">Ver todos</Link>
           </div>
-          <div className="grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
+          <div className="grid items-start gap-4 lg:grid-cols-2 [&>*]:min-w-0">
             {pinnedNotices.map((n) => (
               <NoticeCard key={n.id} notice={n} compact />
             ))}
@@ -210,7 +235,7 @@ export default async function DashboardPage() {
         </FadeIn>
       )}
 
-      <div className="mt-10 grid gap-10 lg:grid-cols-2 [&>*]:min-w-0">
+      <div className="mt-10 grid items-start gap-10 lg:grid-cols-2 [&>*]:min-w-0">
         <FadeIn delay={0.1}>
           <GroupedList header="Próximas ações e corridas">
             {nextEvents.length === 0 ? (

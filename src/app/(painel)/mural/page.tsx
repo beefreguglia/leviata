@@ -139,7 +139,7 @@ export default async function MuralPage({ searchParams }: PageProps<"/mural">) {
       ) : flyers.length === 0 ? (
         <EmptyState icon={ImageIcon} title="Nenhum flyer ainda" description="Flyers de eventos, corridas e recrutamento aparecem aqui." />
       ) : (
-        <Stagger className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <Stagger className="grid items-start gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {flyers.map((f) => (
             <StaggerItem key={f.id}>
               <article data-testid="flyer" className="group flex h-full flex-col overflow-hidden rounded-card glass-card">

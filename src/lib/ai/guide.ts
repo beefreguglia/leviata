@@ -9,6 +9,7 @@ import type { Viewer } from "@/lib/session";
 export const AREA_GUIDE = {
   membros: { href: "/membros", text: "Lista da fac com patente, setor, passaporte e contato. Na ficha dá para ver o histórico, promover, mudar setor e desligar.", words: "membro ficha promov promoc rebaix patente cargo setor deslig expuls readmit cadastr saiu telefone passaporte aniversario" },
   hierarquia: { href: "/hierarquia", text: "Patentes, setores e gerências. No Editar de cada cargo fica a tabela de permissões (Ver, Criar, Editar, Apagar).", words: "hierarquia patente setor gerencia cargo permiss" },
+  ranking: { href: "/ranking", text: "Destaques da semana e do mês, ranking de vendas e metas contados pelo bot do Discord.", words: "ranking destaque posicao coloca melhor vendeu vendedor discord bot" },
   ausencias: { href: "/ausencias", text: "Avisar que vai ficar fora (início, volta e motivo). A gerência aprova; ausência longa dispensa a meta de farm da semana.", words: "ausen fora viaj voltei volto afast" },
   punicoes: { href: "/punicoes", text: "Advertências e punições aplicadas, marcar como cumprida e revogar.", words: "puni advert multa suspen rebaix expuls revog" },
   agenda: { href: "/agenda", text: "Ações, corridas, reuniões e treinos marcados. Cada evento tem presença (Vou, Talvez, Não vou), escalação e relatório.", words: "agenda agend evento reuniao treino corrida acao presenca relatorio marca" },

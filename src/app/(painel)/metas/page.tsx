@@ -126,7 +126,7 @@ export default async function MetasPage() {
             </FadeIn>
           )}
 
-          <div className="grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
+          <div className="grid items-start gap-4 lg:grid-cols-2 [&>*]:min-w-0">
             <ChartCard
               testId="chart-metas-membros"
               title="Progresso por membro nesta semana"

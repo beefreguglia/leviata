@@ -2,6 +2,7 @@ import "server-only";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { activeAbsenceWhere } from "@/lib/absences";
+import { botDataFor } from "@/lib/bot-lvt";
 import { assertCanChangeContact } from "@/lib/contact-lock";
 import { fmtDate, fmtDateTime } from "@/lib/dates";
 import { money } from "@/lib/finance";
@@ -358,4 +359,24 @@ const registration = [
   }),
 ];
 
-export const FAC_TOOLS = [...members, ...hierarchy, ...absences, ...punishments, ...registration];
+const ranking = [
+  read({
+    name: "ver_ranking", area: "ranking", perm: "ranking.ver",
+    description: "Dados do bot do Discord: destaques da semana e do mês, ranking de vendas e metas da semana.",
+    schema: search,
+    async run(viewer, { busca }) {
+      const bot = await botDataFor(viewer);
+      if (!bot) return "O bot do Discord ainda não enviou dados.";
+      const { highlights: h, ranking: r, goals: g } = bot;
+      return {
+        atualizado: fmtDateTime(bot.sentAt),
+        destaque_semana: h?.semana && { nome: h.semana.membro.nome, vendas: h.semana.vendas, periodo: h.semana.periodo },
+        destaque_mes: h?.mes && { nome: h.mes.membro.nome, nota: h.mes.nota, periodo: h.mes.periodo },
+        vendas_semana: r && { periodo: r.semana, vendas: r.vendas, total: r.total ?? undefined, ranking: bySearch(r.ranking, busca, (m) => m.nome, true).slice(0, 30).map((m) => ({ posicao: m.posicao, nome: m.nome, vendas: m.vendas, total: m.total ?? undefined, eu: m.id === viewer.user.discordId || undefined })) },
+        metas: g && { completaram: g.completaram, membros: bySearch(g.membros, busca, (m) => m.nome, true).slice(0, 60).map((m) => ({ nome: m.nome, percentual: m.percentual, situacao: m.ausente ? "ausente" : m.completa ? "completa" : "faltando" })) },
+      };
+    },
+  }),
+];
+
+export const FAC_TOOLS = [...members, ...hierarchy, ...absences, ...ranking, ...punishments, ...registration];

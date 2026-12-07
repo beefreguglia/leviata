@@ -193,7 +193,7 @@ export default async function HierarquiaPage() {
         {sectors.length === 0 ? (
           <p className="rounded-card glass-card px-5 py-4 text-base text-muted-foreground">Nenhum setor cadastrado.</p>
         ) : (
-          <div className="grid gap-4 md:grid-cols-2 [&>*]:min-w-0">
+          <div className="grid items-start gap-4 md:grid-cols-2 [&>*]:min-w-0">
             {sectors.map((sector) => {
               const managers = sector.managements.flatMap((g) => g.members.map((m) => ({ g: g.name, m })));
               return (

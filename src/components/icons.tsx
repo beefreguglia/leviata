@@ -76,6 +76,7 @@ import {
   SidebarLeftIcon as H_SidebarLeftIcon,
   SquareLock02Icon as H_SquareLock02Icon,
   SwordsIcon as H_SwordsIcon,
+  ChampionIcon as H_ChampionIcon,
   Target02Icon as H_Target02Icon,
   TaskDaily01Icon as H_TaskDaily01Icon,
   Tick02Icon as H_Tick02Icon,
@@ -184,6 +185,7 @@ export const SwordsIcon = icon(H_SwordsIcon, "SwordsIcon");
 export const TargetIcon = icon(H_Target02Icon, "TargetIcon");
 export const Trash2Icon = icon(H_Delete02Icon, "Trash2Icon");
 export const TriangleAlertIcon = icon(H_Alert02Icon, "TriangleAlertIcon");
+export const TrophyIcon = icon(H_ChampionIcon, "TrophyIcon");
 export const TruckIcon = icon(H_TruckDeliveryIcon, "TruckIcon");
 export const Undo2Icon = icon(H_Undo02Icon, "Undo2Icon");
 export const UndoIcon = icon(H_UndoIcon, "UndoIcon");

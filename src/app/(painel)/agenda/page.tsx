@@ -2,6 +2,7 @@ import Link from "next/link";
 import { CalendarDaysIcon, ChevronLeftIcon, ChevronRightIcon, PlusIcon } from "@/components/icons";
 import { db } from "@/lib/db";
 import { requireViewer } from "@/lib/session";
+import { botDataFor } from "@/lib/bot-lvt";
 import { EVENT_KIND, EVENT_STATUS, ATTENDANCE } from "@/lib/labels";
 import { fmtTime, fmtWeekday, toDateInputBRT } from "@/lib/dates";
 import { MONTH_NAMES, WEEKDAYS, groupByDay, monthGrid, monthKey, monthRange, parseMonth, shiftMonth } from "@/lib/agenda";
@@ -26,7 +27,7 @@ export default async function AgendaPage({ searchParams }: PageProps<"/agenda">)
   const { from, to } = monthRange(y, m);
   const now = new Date();
 
-  const [monthEvents, upcoming, perimeters] = await Promise.all([
+  const [monthEvents, upcoming, perimeters, bot] = await Promise.all([
     db.event.findMany({ where: { startsAt: { gte: from, lte: to } }, orderBy: { startsAt: "asc" } }),
     db.event.findMany({
       where: { startsAt: { gte: new Date(now.getTime() - 3 * 3600_000) }, status: "AGENDADO" },
@@ -38,7 +39,9 @@ export default async function AgendaPage({ searchParams }: PageProps<"/agenda">)
       take: 8,
     }),
     canManage ? db.perimeter.findMany({ select: { id: true, name: true }, orderBy: { name: "asc" } }) : Promise.resolve([]),
+    botDataFor(viewer, now),
   ]);
+  const discordEvents = bot?.events.slice(0, 8) ?? [];
   const byDay = groupByDay(monthEvents);
   const [py, pm] = shiftMonth(y, m, -1);
   const [ny, nm] = shiftMonth(y, m, 1);
@@ -145,7 +148,7 @@ export default async function AgendaPage({ searchParams }: PageProps<"/agenda">)
           </div>
         </FadeIn>
 
-        <FadeIn delay={0.05}>
+        <FadeIn delay={0.05} className="flex flex-col gap-10">
           {upcoming.length === 0 ? (
             <EmptyState icon={CalendarDaysIcon} title="Nada agendado" description={canManage ? "Crie o primeiro evento no botão acima." : "Quando a liderança marcar algo, aparece aqui."} />
           ) : (
@@ -167,6 +170,26 @@ export default async function AgendaPage({ searchParams }: PageProps<"/agenda">)
                       {e.status !== "AGENDADO" && <StatusBadge {...EVENT_STATUS[e.status]} />}
                     </span>
                   </Link>
+                );
+              })}
+            </GroupedList>
+          )}
+          {discordEvents.length > 0 && (
+            <GroupedList header="Marcados no Discord" footer="Vêm do bot: a presença é confirmada lá no Discord.">
+              {discordEvents.map((e) => {
+                const startsAt = new Date(e.quando);
+                return (
+                  <div key={e.id} data-testid="discord-event" className="flex flex-col gap-1.5 px-5 py-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs text-muted-foreground first-letter:uppercase">
+                        {toDateInputBRT(startsAt) === toDateInputBRT(now) ? "Hoje" : fmtWeekday(startsAt)} · {fmtTime(startsAt)}
+                      </span>
+                      {e.tipo && <StatusBadge label={e.tipo} className="bg-grey-700 text-grey-200" />}
+                    </div>
+                    <span className="text-base font-medium break-words text-grey-100">{e.titulo}</span>
+                    {e.descricao && <span className="line-clamp-3 text-sm break-words text-muted-foreground">{e.descricao}</span>}
+                    <span className="text-xs text-muted-foreground">{e.confirmados} confirmados</span>
+                  </div>
                 );
               })}
             </GroupedList>

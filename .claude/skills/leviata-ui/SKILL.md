@@ -40,6 +40,7 @@ Base visual: **Andromeda** (https://andromeda.rocketseat.dev) — mesmas cores d
 - Escala de 4px (Andromeda space = Tailwind). Valores usuais: 2 (8) · 3 (12) · 4 (16) · 5 (20) · 6 (24) · 8 (32) · 10 (40).
 - Página: `px-4 py-6 md:px-8 md:py-8`; cabeçalho da página `mb-10`; entre seções `gap-10`; cards em grid `gap-4`.
 - Card: `rounded-card` (20px) `glass-card`, padding `p-5`/`p-6`. Linhas de lista: `min-h-14 px-5 py-4`.
+- Cards lado a lado: grade sempre com `items-start`. Cada card ocupa só a altura do próprio conteúdo, não acompanha o vizinho.
 - Todo card de página usa `glass-card` (e `glass-card-interactive` se for clicável). Linhas dentro dele: `hover:bg-white/5` e separadores `border-white/10`. Modais continuam em `bg-card`. Fundo da página é sempre `bg-background`, sem brilho.
 - Raios (um pouco mais arredondados que o Andromeda, a pedido da fac): `rounded-md` = 12px (botões, inputs, menus), `rounded-card` = 20px (cards, blocos e modais), `rounded-full` (badges, avatares). Ajuste em `--radius` / `--radius-card`.
 

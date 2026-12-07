@@ -15,6 +15,17 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: "2026-12-07-ranking-discord",
+    date: "2026-12-07",
+    title: "Ranking e destaques do Discord no painel",
+    items: [
+      "Página nova **Ranking** (em Fac): destaque da semana e do mês, ranking de vendas e metas, com os dados do bot do Discord.",
+      "O **Início** mostra os destaques e os 5 primeiros em vendas, e a sua posição aparece marcada.",
+      "A **Agenda** lista também os eventos marcados no Discord.",
+      "Nas telas com cards lado a lado, cada card agora ocupa só o espaço do próprio conteúdo.",
+    ],
+  },
+  {
     id: "2026-12-07-assistente-completo",
     date: "2026-12-07",
     title: "O Assistente agora faz tudo que você faz no painel",

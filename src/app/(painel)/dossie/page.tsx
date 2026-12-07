@@ -148,7 +148,7 @@ export default async function DossiePage({ searchParams }: PageProps<"/dossie">)
                   {g.items.length} {g.items.length === 1 ? "ficha" : "fichas"}
                 </span>
               </header>
-              <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              <ul className="grid items-start gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 {g.items.map((d) => (
                   <li key={d.id}>
                     <DossierCard dossier={d} />

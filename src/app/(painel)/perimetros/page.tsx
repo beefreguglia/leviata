@@ -30,7 +30,7 @@ export default async function PerimetrosPage() {
       {perimeters.length === 0 ? (
         <EmptyState icon={TargetIcon} title="Nenhum perímetro ainda" description="Envie a imagem de um alvo vista de cima." />
       ) : (
-        <Stagger className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <Stagger className="grid items-start gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {perimeters.map((p) => (
             <StaggerItem key={p.id}>
               <Link

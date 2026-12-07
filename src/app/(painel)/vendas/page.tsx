@@ -87,7 +87,7 @@ export default async function VendasPage({ searchParams }: PageProps<"/vendas">)
         }
       />
 
-      <section aria-label="Resumo da semana" className="mb-10 grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <section aria-label="Resumo da semana" className="mb-10 grid items-start grid-cols-2 gap-4 lg:grid-cols-4">
         {[
           { label: "Vendas na semana", value: String(weekSales.length) },
           { label: "Para facções", value: String(weekFactions) },
@@ -101,7 +101,7 @@ export default async function VendasPage({ searchParams }: PageProps<"/vendas">)
         ))}
       </section>
 
-      <div className="mb-10 grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
+      <div className="mb-10 grid items-start gap-4 lg:grid-cols-2 [&>*]:min-w-0">
         <ChartCard
           testId="chart-vendas-semanas"
           title="Faturamento por semana"

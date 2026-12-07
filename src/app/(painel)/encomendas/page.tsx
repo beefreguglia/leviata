@@ -203,7 +203,7 @@ export default async function EncomendasPage() {
         />
       ) : (
         <div className="flex flex-col gap-10">
-          <div className="grid gap-6 lg:grid-cols-3">
+          <div className="grid items-start gap-6 lg:grid-cols-3">
             {COLUMNS.map((st) => {
               const list = active.filter((o) => o.status === st);
               return (

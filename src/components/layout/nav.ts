@@ -31,6 +31,7 @@ export const NAV_MAIN: NavSection[] = [
     items: [
       { href: "/membros", label: "Membros", perm: "membros.ver" },
       { href: "/hierarquia", label: "Hierarquia", perm: "hierarquia.ver" },
+      { href: "/ranking", label: "Ranking", perm: "ranking.ver" },
       { href: "/ausencias", label: "Ausências", perm: "painel.ver" },
       { href: "/punicoes", label: "Punições", perm: "painel.ver" },
     ],

@@ -3,7 +3,7 @@ import { as } from "./helpers";
 
 /** Todas as páginas do painel no celular (iPhone 14: 390×844) — nada pode vazar para os lados. */
 const PAGES = [
-  "/dashboard", "/membros", "/hierarquia", "/ausencias", "/punicoes",
+  "/dashboard", "/ranking", "/membros", "/hierarquia", "/ausencias", "/punicoes",
   "/agenda", "/escalacoes", "/perimetros", "/mapa",
   "/farm", "/fabricacao", "/bau", "/metas", "/encomendas",
   "/lore", "/faccoes", "/dossie", "/mural", "/mural?aba=flyers", "/lives",

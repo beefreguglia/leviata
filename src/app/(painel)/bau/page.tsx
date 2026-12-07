@@ -137,7 +137,7 @@ export default async function BauPage() {
 
       <div className="flex flex-col gap-10">
         {balances && (
-          <Stagger className="grid gap-4 sm:grid-cols-2">
+          <Stagger className="grid items-start gap-4 sm:grid-cols-2">
             {[
               { label: "Dinheiro sujo", value: balances.dirty, tone: "bg-danger-low text-danger-light" },
               { label: "Dinheiro limpo", value: balances.clean, tone: "bg-success-low text-success" },

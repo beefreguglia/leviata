@@ -1,8 +1,10 @@
 import { createHmac } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/lvt/route";
-import { BOT_LVT_KEY } from "@/lib/bot-lvt";
-import { db } from "../helpers/db";
+import { BOT_LVT_KEY, botDataFor, profilesByDiscordId } from "@/lib/bot-lvt";
+import { TOOLS } from "@/lib/ai/tools";
+import { getViewer } from "@/lib/session";
+import { actAs, db, memberByName, setRankPerms } from "../helpers/db";
 
 const KEY = "lvt_chave-de-teste";
 const nowS = () => Math.floor(Date.now() / 1000);
@@ -80,5 +82,65 @@ describe("dados enviados pelo bot (/api/lvt)", () => {
     vi.stubEnv("LVT_CHAVE", "");
     expect((await send(JSON.stringify(pack()), { key: "" })).status).toBe(503);
     expect(await saved()).toBeUndefined();
+  });
+});
+
+describe("o que cada cargo vê dos dados do bot", () => {
+  const ana = { id: "dev-soldado", nome: "Nina", avatar: "https://cdn.discordapp.com/a.png", cargo: "Soldado" };
+  const inDays = (d: number) => new Date(Date.now() + d * 86400_000).toISOString();
+  const dados = () => ({
+    destaques: { semana: { periodo: "01/12 a 07/12", vendas: 9, membro: ana }, mes: null },
+    ranking: { semana: { inicio: "2026-12-07", fim: "2026-12-13" }, vendas: 12, total: 98765, ranking: [{ posicao: 1, ...ana, vendas: 9, total: 43210 }, { estranho: true }] },
+    metas: { semana: null, completaram: 1, membros: [{ id: "1", nome: "Bia", percentual: 140, completa: true, ausente: false }] },
+    agenda: { eventos: [{ id: 5, titulo: "Depois", tipo: "treino", quando: inDays(2), descricao: null, confirmados: 7 }, { id: 4, titulo: "Antes", tipo: null, quando: inDays(1), descricao: null, confirmados: 0 }, { id: 3, titulo: "Passou", tipo: "treino", quando: inDays(-1), descricao: null, confirmados: 2 }] },
+  });
+  const viewerAs = async (who: string) => {
+    await actAs(who);
+    return (await getViewer())!;
+  };
+
+  it("todo membro vê o ranking; os valores em R$ só com ranking.valores", async () => {
+    await send(JSON.stringify(pack({ dados: dados() })));
+    const gerente = await botDataFor(await viewerAs("dev-gerente"));
+    expect(gerente?.ranking).toMatchObject({ total: 98765, ranking: [{ posicao: 1, total: 43210 }] });
+
+    const viewer = await viewerAs("dev-soldado");
+    const soldado = await botDataFor(viewer);
+    expect(soldado?.ranking?.ranking).toHaveLength(1);
+    expect(soldado?.highlights?.semana?.membro.nome).toBe("Nina");
+    expect(soldado?.events.map((e) => e.titulo)).toEqual(["Antes", "Depois"]);
+    expect(JSON.stringify(soldado)).not.toMatch(/98765|43210/);
+
+    // o assistente segue a mesma regra
+    const tool = TOOLS.find((t) => t.name === "ver_ranking")!;
+    if (tool.kind !== "read") throw new Error("ver_ranking deveria ser consulta");
+    const answer = JSON.stringify(await tool.run(viewer, {}));
+    expect(answer).toContain("Nina");
+    expect(answer).not.toMatch(/98765|43210/);
+  });
+
+  it("metas e agenda seguem as permissões das áreas; sem ranking.ver não vê o ranking", async () => {
+    await send(JSON.stringify(pack({ dados: dados() })));
+    await setRankPerms("Soldado", ["painel.ver", "metas.ver"]);
+    expect(await botDataFor(await viewerAs("dev-soldado"))).toMatchObject({ highlights: null, ranking: null, goals: null, events: [] });
+    await setRankPerms("Soldado", ["painel.ver", "ranking.ver", "metas.ver"]);
+    expect(await botDataFor(await viewerAs("dev-soldado"))).toMatchObject({ ranking: { vendas: 12 }, goals: { completaram: 1 }, events: [] });
+  });
+
+  it("parte que muda de formato some sozinha, avisa no log e não derruba as outras", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect((await send(JSON.stringify(pack({ dados: { ...dados(), ranking: "mudou" } })))).status).toBe(204);
+    expect(log).toHaveBeenCalledWith(expect.any(String), "ranking");
+    const data = await botDataFor(await viewerAs("dev-lider"));
+    expect(data?.ranking).toBeNull();
+    expect(data?.goals?.completaram).toBe(1);
+  });
+
+  it("liga o ID do Discord à ficha de quem está na fac", async () => {
+    const nina = await memberByName("Nina Torres");
+    const lider = await viewerAs("dev-lider");
+    expect((await profilesByDiscordId(lider)).get("dev-soldado")).toBe(nina.id);
+    await db.member.update({ where: { id: nina.id }, data: { status: "SAIU" } });
+    expect((await profilesByDiscordId(lider)).has("dev-soldado")).toBe(false);
   });
 });

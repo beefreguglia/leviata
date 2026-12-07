@@ -81,7 +81,7 @@ export default async function LivesPage() {
           {live.length === 0 ? (
             <EmptyState icon={RadioIcon} title="Ninguém ao vivo agora" description="Quando alguém da fac abrir live, aparece aqui sozinho." />
           ) : (
-            <Stagger className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <Stagger className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {live.map((c) => (
                 <StaggerItem key={c.id}>
                   <LiveCard channel={c} />

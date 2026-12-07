@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { botPackageSchema, isFromBot, saveBotPackage } from "@/lib/bot-lvt";
+import { unreadableParts } from "@/lib/schemas/bot-lvt";
 
 const MAX_BYTES = 1024 * 1024;
 
@@ -26,6 +27,9 @@ export async function POST(request: Request) {
     console.error("Envio do bot LVT em formato inesperado:", parsed.error.issues.map((i) => i.path.join(".")).join(", "));
     return NextResponse.json({ error: "Formato inesperado" }, { status: 400 });
   }
+
+  const unreadable = unreadableParts(parsed.data.dados);
+  if (unreadable.length) console.error("Bot LVT mudou o formato destas partes (não aparecem no painel):", unreadable.join(", "));
 
   await saveBotPackage(parsed.data);
   return new Response(null, { status: 204 });

@@ -2,6 +2,7 @@ import "server-only";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { unavailableMembers } from "@/lib/availability";
+import { botDataFor } from "@/lib/bot-lvt";
 import { fmtDateTime } from "@/lib/dates";
 import { money } from "@/lib/finance";
 import { ATTENDANCE, EVENT_KIND, EVENT_RESULT, EVENT_STATUS, PILOT_ROLE, PIN_CATEGORY, TACTICAL_KIND } from "@/lib/labels";
@@ -56,7 +57,10 @@ const agenda = [
       const all = await listEvents();
       const events = busca ? bySearch(all, busca, (e) => e.title).slice(0, 3) : all.filter((e) => e.status === "AGENDADO" && e.startsAt.getTime() > Date.now() - 3 * 3600_000).slice(0, 12);
       const attendances = await db.attendance.findMany({ where: { eventId: { in: events.map((e) => e.id) } }, include: { member: { select: { rpName: true } } } });
-      return events.map((e) => {
+      // marcados só no Discord (o bot envia): não dá para responder presença por aqui
+      const discord = (await botDataFor(viewer))?.events ?? [];
+      const fromDiscord = bySearch(discord, busca, (e) => e.titulo).slice(0, 8).map((e) => ({ titulo: e.titulo, tipo: e.tipo, quando: fmtDateTime(new Date(e.quando)), descricao: cut(e.descricao, 400), confirmados: e.confirmados, origem: "marcado no Discord, presença só por lá" }));
+      const own = events.map((e) => {
         const of = attendances.filter((a) => a.eventId === e.id);
         return {
           id: e.id, titulo: e.title, tipo: EVENT_KIND[e.kind].label, status: EVENT_STATUS[e.status].label, quando: fmtDateTime(e.startsAt), local: e.location,
@@ -69,6 +73,7 @@ const agenda = [
           }),
         };
       });
+      return [...own, ...fromDiscord];
     },
   }),
   ...crud<EventRow>({

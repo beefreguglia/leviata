@@ -34,6 +34,7 @@ export const PERMISSION_AREAS = [
         label: "Gerências",
         ops: { criar: "Criar gerências", editar: "Editar gerências e dar gerências a membros", apagar: "Apagar gerências" },
       },
+      { key: "ranking", label: "Ranking", ops: { ver: "Ver os destaques e o ranking do Discord" }, extras: { "ranking.valores": "Ver os valores em R$" } },
       {
         key: "ausencias",
         label: "Ausências",

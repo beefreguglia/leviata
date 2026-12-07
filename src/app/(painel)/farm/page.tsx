@@ -70,7 +70,7 @@ export default async function FarmPage({ searchParams }: PageProps<"/farm">) {
       {guides.length === 0 ? (
         <EmptyState icon={SproutIcon} title="Nenhum guia de farm" description="Registre os farms que a fac conhece para todo mundo render mais." />
       ) : (
-        <Stagger className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <Stagger className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {guides.map((g) => {
             const perHour = yieldPerHour(g.amountPerRun, g.minutesPerRun);
             return (
