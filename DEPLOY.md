@@ -95,6 +95,7 @@ npm run setup:storage         # bucket privado "leviata" (só imagens, até 8 MB
 | `DISCORD_WEBHOOK_AVISOS` / `_ACOES` / `_LIVES` | do passo 3 (opcionais) |
 | `DISCORD_WEBHOOK_NOVIDADES` | (opcional) canal onde o painel posta o que mudou a cada deploy |
 | `CRON_SECRET` | gere com `openssl rand -hex 24` |
+| `LVT_CHAVE` | (opcional) chave `lvt_…` do bot do Discord (ver passo 8) |
 | `TWITCH_CLIENT_ID` / `TWITCH_CLIENT_SECRET` / `YOUTUBE_API_KEY` | opcionais (lives) |
 | `GROQ_API_KEY` | (opcional) assistente de IA grátis — crie em console.groq.com/keys. Sem ela o botão do assistente avisa que não está configurado |
 | `GEMINI_API_KEY` / `OPENROUTER_API_KEY` | (opcionais) reservas do assistente: entram quando o Groq bate o limite |
@@ -141,6 +142,18 @@ A Vercel grátis só roda tarefas agendadas 1× por dia. O painel já atualiza a
 ## 7. Domínio próprio (opcional)
 
 Vercel → projeto → **Settings → Domains** → adicione (ex.: `painel.leviata.gg`). Depois atualize `AUTH_URL` e adicione o novo redirect no Discord.
+
+---
+
+## 8. Dados do bot do Discord (opcional)
+
+O bot envia membros, destaques, ranking, metas e agenda para o painel; o painel confere a assinatura e guarda o último envio.
+
+1. Vercel → **Settings → Environment Variables** → `LVT_CHAVE` = a chave `lvt_…` (só em Production) → **Redeploy**.
+2. Passe ao dono do bot o endereço final, sem redirecionamento: `https://SEU-PROJETO.vercel.app/api/lvt` (com domínio próprio, use o domínio principal).
+3. `/api/health` mostra `"botLvt": true` quando a chave está configurada. Respostas do endereço: `204` recebido, `401` chave ou relógio errado, `503` falta a `LVT_CHAVE`.
+
+Se a chave vazar, peça outra ao dono do bot, troque a variável e faça **Redeploy**.
 
 ---
 
