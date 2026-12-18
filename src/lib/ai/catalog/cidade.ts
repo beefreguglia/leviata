@@ -6,8 +6,8 @@ import { loadBoard } from "@/lib/board-data";
 import { boundsOf, CARD_W, layoutBoard } from "@/lib/board-layout";
 import { endOfDayBRT, fmtDate, fmtDateTime, startOfDayBRT, toDateInputBRT, toDateTimeInputBRT } from "@/lib/dates";
 import { money } from "@/lib/finance";
-import { DIARY_KIND, DOSSIER_STATUS, FACTION_EVENT_KIND, FACTION_RELATION, LORE_CATEGORY, RISK } from "@/lib/labels";
-import { DIARY_KINDS, FACTION_EVENT_KINDS, FACTION_RELATIONS, LORE_CATEGORIES, parseDiaryForm, parseFactionEventForm, parseFactionForm, parseLoreForm } from "@/lib/schemas/content";
+import { DIARY_KIND, DOSSIER_STATUS, FACTION_EVENT_KIND, FACTION_RELATION, FACTION_TIE, LORE_CATEGORY, RISK } from "@/lib/labels";
+import { DIARY_KINDS, FACTION_EVENT_KINDS, FACTION_RELATIONS, FACTION_TIE_KINDS, LORE_CATEGORIES, parseDiaryForm, parseFactionEventForm, parseFactionForm, parseFactionTieForm, parseLoreForm } from "@/lib/schemas/content";
 import { DOSSIER_STATUSES, parseDossierForm, parseDossierLinkForm, parseVehicleForm, THREATS } from "@/lib/schemas/dossier";
 import { parseBoardLinkForm, parseBoardNoteForm } from "@/lib/schemas/quadro";
 import type { Viewer } from "@/lib/session";
@@ -50,19 +50,25 @@ const lore = [
 // ---------------- facções ----------------
 type FactionRow = Awaited<ReturnType<typeof findFaction>>;
 const fc = fieldsFor<FactionRow>();
+const findFactionTie = finder("Relação entre facções", () => db.factionTie.findMany({ include: { a: true, b: true } }), (t) => `${t.a.name} ${t.b.name}`);
 const findFactionEvent = finder("Registro", () => db.factionEvent.findMany({ include: { faction: true }, orderBy: { happenedAt: "desc" }, take: 500 }), (e) => `${e.faction.name} ${e.title}`);
 const factions = [
   read({
     name: "listar_faccoes", area: "faccoes", perm: "faccoes.ver",
-    description: "Facções da cidade: relação com a Leviatã, 01, 02 e território. Com busca, traz descrição e histórico.",
+    description: "Facções da cidade: relação com a Leviatã, 01, 02, território e relações com outras facções (aliança, negócios, tensão, guerra). Com busca, traz descrição e histórico.",
     schema: search,
     async run(viewer, { busca }) {
-      const all = await db.faction.findMany({ where: busca ? {} : { isActive: true }, orderBy: { name: "asc" }, include: { events: { orderBy: { happenedAt: "desc" }, take: 10 } } });
+      const all = await db.faction.findMany({
+        where: busca ? {} : { isActive: true },
+        orderBy: { name: "asc" },
+        include: { events: { orderBy: { happenedAt: "desc" }, take: 10 }, tiesA: { include: { b: true } }, tiesB: { include: { a: true } } },
+      });
       const found = bySearch(all, busca, (f) => `${f.name} ${f.tag ?? ""}`);
       const full = Boolean(busca) && found.length <= 2;
       const sales = full && viewer.can("vendas.ver") ? await db.sale.findMany({ where: { factionId: { in: found.map((f) => f.id) }, cancelledAt: null }, include: { item: true }, orderBy: { createdAt: "desc" }, take: 10 }) : [];
       return found.slice(0, 40).map((f) => ({
         nome: f.name, sigla: f.tag, relacao: FACTION_RELATION[f.relation].label, lider_01: f.leader, vice_02: f.viceLeader, territorio: f.territory, link: `/faccoes/${f.id}`,
+        relacoes_com_faccoes: [...f.tiesA.map((t) => ({ t, other: t.b })), ...f.tiesB.map((t) => ({ t, other: t.a }))].map(({ t, other }) => `${other.name}: ${FACTION_TIE[t.kind].label}${t.notes ? ` (${t.notes})` : ""}`),
         ...(full && {
           tipo: f.kind, ativa: f.isActive, descricao: cut(f.description, 2500),
           historico: f.events.map((e) => ({ id: e.id, quando: fmtDate(e.happenedAt), tipo: FACTION_EVENT_KIND[e.kind].label, titulo: e.title, detalhes: cut(e.description, 200) })),
@@ -102,6 +108,29 @@ const factions = [
       parseFactionEventForm(toFormData(fields));
       return { action: "faccoes.historico", title: "Registrar no histórico da facção", target: f.id, lines: [f.name, `${FACTION_EVENT_KIND[a.tipo].label}: ${a.titulo}`, ...(a.dia ? [br(a.dia)] : []), ...(a.detalhes ? [a.detalhes] : [])], fields };
     },
+  }),
+  write({
+    name: "relacionar_faccoes", area: "faccoes", perm: "faccoes.editar",
+    description: "Prepara: registrar ou mudar a relação entre duas facções (não a Leviatã): aliança, negócios, tensão ou guerra.",
+    schema: z.object({
+      faccao: z.string().min(1).max(60),
+      outra: z.string().min(1).max(60),
+      tipo: z.enum(FACTION_TIE_KINDS),
+      observacao: z.string().max(500).optional().describe("Ex.: disputa pelo porto"),
+    }),
+    async prepare(viewer, a) {
+      const [f, o] = [await findFaction(viewer, a.faccao), await findFaction(viewer, a.outra)];
+      if (f.id === o.id) throw new Error("A relação é entre duas facções diferentes");
+      const fields = { otherId: o.id, kind: a.tipo, notes: a.observacao ?? "" };
+      parseFactionTieForm(toFormData(fields));
+      return { action: "faccoes.relacao", title: "Relação entre facções", target: f.id, lines: [`${f.name} × ${o.name}`, FACTION_TIE[a.tipo].label, ...(a.observacao ? [a.observacao] : [])], fields };
+    },
+  }),
+  onTarget({
+    name: "encerrar_relacao_faccoes", area: "faccoes", perm: "faccoes.editar", action: "faccoes.relacao.apagar", title: "Encerrar relação entre facções", danger: true,
+    description: 'Prepara: encerrar a relação entre duas facções (alvo: "Ballas Vagos").',
+    find: findFactionTie,
+    lines: (t) => [`${t.a.name} × ${t.b.name}`, FACTION_TIE[t.kind].label],
   }),
   onTarget({
     name: "apagar_historico_faccao", area: "faccoes", perm: "faccoes.editar", action: "faccoes.historico.apagar", title: "Apagar do histórico", danger: true,

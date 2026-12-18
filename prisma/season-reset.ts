@@ -39,6 +39,7 @@ export const SEASON_WIPED_TABLES = [
   "BoardNote",
   "BoardPosition",
   "AssistantUsage",
+  "FactionTie",
   "FactionEvent",
   "Faction",
   "LoreArticle",

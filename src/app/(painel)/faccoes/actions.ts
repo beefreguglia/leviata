@@ -6,8 +6,8 @@ import { db } from "@/lib/db";
 import { assertPermission } from "@/lib/session";
 import { audit } from "@/lib/audit";
 import { runAction } from "@/lib/actions";
-import { FACTION_RELATION } from "@/lib/labels";
-import { parseFactionEventForm, parseFactionForm } from "@/lib/schemas/content";
+import { FACTION_RELATION, FACTION_TIE } from "@/lib/labels";
+import { parseFactionEventForm, parseFactionForm, parseFactionTieForm, tiePair } from "@/lib/schemas/content";
 import { existingUploadIds } from "@/lib/uploads";
 
 async function parse(fd: FormData) {
@@ -103,5 +103,73 @@ export async function deleteFactionEvent(id: string) {
     await audit({ userId: viewer.user.id, action: "faction.event.delete", entity: "Faction", entityId: event.factionId, summary: `Removeu do histórico de ${event.faction.name}: ${event.title}` });
     revalidate(event.factionId);
     return "Removido do histórico";
+  });
+}
+
+/**
+ * Relação desta facção com outra (aliança, negócios, tensão, guerra). Se o par já tem relação, troca o tipo
+ * e a observação. Quando o tipo muda, fica registrado no histórico das duas.
+ */
+export async function saveFactionTie(factionId: string, fd: FormData) {
+  return runAction(async () => {
+    const viewer = await assertPermission("faccoes.editar");
+    const data = parseFactionTieForm(fd);
+    if (data.otherId === factionId) throw new Error("Escolha outra facção: a relação é entre duas facções diferentes");
+    const [self, other] = await Promise.all([db.faction.findUnique({ where: { id: factionId } }), db.faction.findUnique({ where: { id: data.otherId } })]);
+    if (!self || !other) throw new Error("Facção não encontrada");
+    const pair = tiePair(self.id, other.id);
+    const before = await db.factionTie.findUnique({ where: { aId_bId: pair } });
+    const label = FACTION_TIE[data.kind].label;
+
+    await db.$transaction(async (tx) => {
+      await tx.factionTie.upsert({
+        where: { aId_bId: pair },
+        create: { ...pair, kind: data.kind, notes: data.notes, authorId: viewer.member?.id },
+        update: { kind: data.kind, notes: data.notes },
+      });
+      if (before?.kind !== data.kind) {
+        const change = before ? `${FACTION_TIE[before.kind].label} → ${label}` : label;
+        await tx.factionEvent.createMany({
+          data: [
+            { factionId: self.id, kind: "RELACAO", title: `Com ${other.name}: ${change}`, description: data.notes, authorId: viewer.member?.id },
+            { factionId: other.id, kind: "RELACAO", title: `Com ${self.name}: ${change}`, description: data.notes, authorId: viewer.member?.id },
+          ],
+        });
+      }
+    });
+    await audit({
+      userId: viewer.user.id,
+      action: "faction.tie",
+      entity: "Faction",
+      entityId: self.id,
+      summary: `${self.name} × ${other.name}: ${label}`,
+      data: { other: other.id, kind: data.kind, before: before?.kind ?? null },
+    });
+    revalidate(self.id);
+    revalidatePath(`/faccoes/${other.id}`);
+    revalidatePath("/quadro");
+    return before ? `Relação com ${other.name} atualizada` : `Relação com ${other.name} registrada`;
+  });
+}
+
+export async function deleteFactionTie(id: string) {
+  return runAction(async () => {
+    const viewer = await assertPermission("faccoes.editar");
+    const tie = await db.factionTie.findUnique({ where: { id }, include: { a: true, b: true } });
+    if (!tie) throw new Error("Relação não encontrada");
+    await db.$transaction([
+      db.factionTie.delete({ where: { id } }),
+      db.factionEvent.createMany({
+        data: [
+          { factionId: tie.aId, kind: "RELACAO", title: `Com ${tie.b.name}: ${FACTION_TIE[tie.kind].label} encerrada`, authorId: viewer.member?.id },
+          { factionId: tie.bId, kind: "RELACAO", title: `Com ${tie.a.name}: ${FACTION_TIE[tie.kind].label} encerrada`, authorId: viewer.member?.id },
+        ],
+      }),
+    ]);
+    await audit({ userId: viewer.user.id, action: "faction.tie.delete", entity: "Faction", entityId: tie.aId, summary: `${tie.a.name} × ${tie.b.name}: relação encerrada` });
+    revalidate(tie.aId);
+    revalidatePath(`/faccoes/${tie.bId}`);
+    revalidatePath("/quadro");
+    return "Relação encerrada";
   });
 }

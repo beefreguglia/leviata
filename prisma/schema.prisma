@@ -81,6 +81,7 @@ model Member {
   pilotFeedbacks PilotFeedback[] @relation("PilotFeedbackAuthor")
   boardNotes     BoardNote[]     @relation("BoardNoteAuthor")
   boardLinks     BoardLink[]     @relation("BoardLinkAuthor")
+  factionTies    FactionTie[]    @relation("FactionTieAuthor")
   perimeters     Perimeter[]     @relation("PerimeterAuthor")
   eventsCreated  Event[]         @relation("EventCreatedBy")
   attendances    Attendance[]
@@ -284,6 +285,8 @@ model Faction {
   logo   Upload? @relation(fields: [logoId], references: [id], onDelete: SetNull)
 
   events   FactionEvent[]
+  tiesA    FactionTie[]   @relation("FactionTieA")
+  tiesB    FactionTie[]   @relation("FactionTieB")
   mapPins  MapPin[]
   orders   Order[]
   sales    Sale[]
@@ -1061,4 +1064,30 @@ model BoardLink {
   author   Member? @relation("BoardLinkAuthor", fields: [authorId], references: [id], onDelete: SetNull)
 
   @@unique([fromId, toId])
+}
+
+enum FactionTieKind {
+  ALIANCA
+  NEGOCIO
+  TENSAO
+  GUERRA
+}
+
+/// Relação entre duas facções da cidade (não envolve a Leviatã). O par fica em ordem: aId < bId.
+model FactionTie {
+  id        String         @id @default(cuid())
+  kind      FactionTieKind
+  notes     String?
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+
+  aId      String
+  a        Faction @relation("FactionTieA", fields: [aId], references: [id], onDelete: Cascade)
+  bId      String
+  b        Faction @relation("FactionTieB", fields: [bId], references: [id], onDelete: Cascade)
+  authorId String?
+  author   Member? @relation("FactionTieAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@unique([aId, bId])
+  @@index([bId])
 }

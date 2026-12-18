@@ -48,6 +48,27 @@ describe("quadro investigativo", () => {
     expect(all.graph.nodes.some((n) => n.id === `diario:${s.antigo.id}`)).toBe(true);
   });
 
+  it("facção é o centro: 01/02 nas fichas, o que vende e relações entre facções com tipo e observação", async () => {
+    const s = await scenario();
+    const outra = await db.faction.create({ data: { name: "Gangue do Morro" } });
+    await db.faction.update({ where: { id: s.faction.id }, data: { leader: "Otávio", viceLeader: "Ivo", description: "**Vende:** munição e colete.\n\nOutras coisas" } });
+    await db.dossier.update({ where: { id: s.motorista.id }, data: { factionId: s.faction.id } });
+    const [aId, bId] = [s.faction.id, outra.id].sort();
+    await db.factionTie.create({ data: { aId, bId, kind: "GUERRA", notes: "Disputa pelo porto" } });
+    await actAs("dev-lider");
+    const { graph } = await board();
+    const fac = graph.nodes.find((n) => n.id === `faccao:${s.faction.id}`)!;
+    expect(fac.faction).toMatchObject({ leader: "Otávio", viceLeader: "Ivo", sells: "munição e colete" });
+    // "Otávio" acha "Otávio Brandão" (01); "Ivo" acha "Ivo Saldanha" (02)
+    const memberEdge = (id: string) => graph.edges.find((e) => e.kind === "integrante" && e.from === `pessoa:${id}`)!;
+    expect(memberEdge(s.chefe.id).label).toBe("01");
+    expect(memberEdge(s.motorista.id).label).toBe("02");
+    expect(graph.nodes.find((n) => n.id === `pessoa:${s.chefe.id}`)!.badges![0].label).toBe("01");
+    const tie = graph.edges.find((e) => e.kind === "entre")!;
+    expect(tie).toMatchObject({ tie: "GUERRA", label: "Guerra", note: "Disputa pelo porto" });
+    expect([tie.from, tie.to].sort()).toEqual([`faccao:${aId}`, `faccao:${bId}`]);
+  });
+
   it("só mostra o que o cargo pode ver", async () => {
     const s = await scenario();
     await setRankPerms("Gerente", ["painel.ver", "quadro.ver", "faccoes.ver"]);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { findMentions, kindOf, LEVIATA_NODE_ID, mergeEdges, neighborsOf, normalizeText, plainExcerpt, type BoardEdge, type BoardNode } from "@/lib/board";
-import { boundsOf, CARD_W, cardHeight, layoutBoard } from "@/lib/board-layout";
+import { edgeGroupOf, findMentions, kindOf, leadershipOf, sellsFrom, LEVIATA_NODE_ID, mergeEdges, neighborsOf, normalizeText, plainExcerpt, type BoardEdge, type BoardNode } from "@/lib/board";
+import { boundsOf, CARD_W, cardHeight, layoutBoard, ringOrder } from "@/lib/board-layout";
 
 const node = (id: string, kind: BoardNode["kind"], title = id): BoardNode => ({ id, kind, title });
 const edge = (from: string, to: string, kind: BoardEdge["kind"] = "integrante", extra: Partial<BoardEdge> = {}): BoardEdge => ({ id: `${from}>${to}:${kind}`, from, to, kind, ...extra });
@@ -113,5 +113,33 @@ describe("organização do quadro", () => {
 
   it("quadro vazio só com a Leviatã", () => {
     expect(layoutBoard({ nodes: [node(LEVIATA_NODE_ID, "leviata")], edges: [] })).toEqual({ [LEVIATA_NODE_ID]: { x: 0, y: 0 } });
+  });
+});
+
+describe("facção no centro", () => {
+  it("01 e 02 pelo nome (primeiro nome basta), sem confundir com nomes parecidos", () => {
+    expect(leadershipOf("Bianca Delucca", "Bianca", "Ella")).toBe("01");
+    expect(leadershipOf("ELLA", "Mary", "Ella")).toBe("02");
+    expect(leadershipOf("Ellaine Souza", "Mary", "Ella")).toBeNull();
+    expect(leadershipOf("Fulano", null, "??")).toBeNull();
+  });
+
+  it("lê o Vende da descrição", () => {
+    expect(sellsFrom("**Vende:** munição, ATI e attachs.")).toBe("munição, ATI e attachs");
+    expect(sellsFrom("Texto\n\n**Vende:** M16.\n\nOutra linha")).toBe("M16");
+    expect(sellsFrom("Sem nada")).toBeNull();
+    expect(sellsFrom(null)).toBeNull();
+  });
+
+  it("grupos de ligação do filtro", () => {
+    expect(edgeGroupOf("entre")).toBe("relacoes");
+    expect(edgeGroupOf("relacao")).toBe("relacoes");
+    expect(edgeGroupOf("integrante")).toBe("membros");
+    expect(edgeGroupOf("envolvida")).toBe("eventos");
+  });
+
+  it("facções com relação ficam lado a lado no anel", () => {
+    const ties = [edge("faccao:a", "faccao:d", "entre"), edge("faccao:d", "faccao:c", "entre")];
+    expect(ringOrder(["faccao:a", "faccao:b", "faccao:c", "faccao:d"], ties)).toEqual(["faccao:a", "faccao:d", "faccao:c", "faccao:b"]);
   });
 });

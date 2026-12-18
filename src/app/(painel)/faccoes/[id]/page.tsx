@@ -4,9 +4,9 @@ import { CrownIcon, MapPinIcon, PencilIcon, PlusIcon, Trash2Icon, UserIcon, XIco
 import { db } from "@/lib/db";
 import { money } from "@/lib/finance";
 import { requireViewer } from "@/lib/session";
-import { FACTION_EVENT_KIND, FACTION_RELATION } from "@/lib/labels";
+import { FACTION_EVENT_KIND, FACTION_RELATION, FACTION_TIE } from "@/lib/labels";
 import { fmtAgo, fmtDate, toDateInputBRT } from "@/lib/dates";
-import { FACTION_EVENT_KINDS } from "@/lib/schemas/content";
+import { FACTION_EVENT_KINDS, FACTION_TIE_KINDS } from "@/lib/schemas/content";
 import { cn } from "@/lib/utils";
 import { GroupedList } from "@/components/layout/grouped-list";
 import { Markdown } from "@/components/markdown";
@@ -20,7 +20,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { FadeIn } from "@/components/motion";
 import { FactionAvatar } from "../faction-avatar";
 import { FactionFields } from "../faction-fields";
-import { addFactionEvent, deleteFaction, deleteFactionEvent, updateFaction } from "../actions";
+import { addFactionEvent, deleteFaction, deleteFactionEvent, deleteFactionTie, saveFactionTie, updateFaction } from "../actions";
 
 export default async function FactionPage({ params }: PageProps<"/faccoes/[id]">) {
   const viewer = await requireViewer("faccoes.ver");
@@ -30,6 +30,15 @@ export default async function FactionPage({ params }: PageProps<"/faccoes/[id]">
     include: { events: { include: { author: true }, orderBy: { happenedAt: "desc" } } },
   });
   if (!faction) notFound();
+  const [tieRows, others] = await Promise.all([
+    db.factionTie.findMany({ where: { OR: [{ aId: id }, { bId: id }] }, include: { a: true, b: true } }),
+    db.faction.findMany({ where: { id: { not: id } }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
+  ]);
+  // a outra ponta de cada relação, da mais grave para a mais tranquila
+  const TIE_ORDER = ["GUERRA", "TENSAO", "NEGOCIO", "ALIANCA"];
+  const ties = tieRows
+    .map((t) => ({ ...t, other: t.aId === id ? t.b : t.a }))
+    .sort((x, y) => TIE_ORDER.indexOf(x.kind) - TIE_ORDER.indexOf(y.kind) || x.other.name.localeCompare(y.other.name, "pt-BR"));
   const canEdit = viewer.can("faccoes.editar");
   const canDelete = viewer.can("faccoes.apagar");
   // negócios com a facção: só quem vê a economia
@@ -112,9 +121,77 @@ export default async function FactionPage({ params }: PageProps<"/faccoes/[id]">
           </GroupedList>
         )}
 
+        <section className="flex flex-col gap-3" aria-labelledby="relacoes">
+          <div className="flex items-center justify-between gap-3">
+            <h2 id="relacoes" className="type-h2 text-grey-300">Relações com outras facções</h2>
+            {canEdit && others.length > 0 && (
+              <FormDialog
+                title="Nova relação"
+                action={saveFactionTie.bind(null, faction.id)}
+                submitLabel="Salvar relação"
+                trigger={
+                  <Button size="sm" variant="secondary">
+                    <PlusIcon /> Relação
+                  </Button>
+                }
+              >
+                <TieFields others={others} />
+              </FormDialog>
+            )}
+          </div>
+          {ties.length === 0 ? (
+            <p className="rounded-card glass-card px-5 py-5 text-base text-muted-foreground">
+              Nenhuma relação com outras facções registrada.{canEdit ? " Use “Relação” para dizer com quem ela é aliada, faz negócios ou está em guerra." : ""}
+            </p>
+          ) : (
+            <GroupedList>
+              {ties.map((t) => (
+                <div key={t.id} data-testid="faction-tie" className="flex min-h-14 items-center gap-3 px-5 py-3">
+                  <FactionAvatar name={t.other.name} tag={t.other.tag} color={t.other.color} color2={t.other.color2} logoId={t.other.logoId} className="size-10 text-xs" />
+                  <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <Link href={`/faccoes/${t.other.id}`} className="truncate text-base font-semibold text-grey-100 hover:text-primary">
+                      {t.other.name}
+                    </Link>
+                    {t.notes && <p className="text-sm break-words text-grey-300">{t.notes}</p>}
+                  </div>
+                  <StatusBadge {...FACTION_TIE[t.kind]} />
+                  {canEdit && (
+                    <>
+                      <FormDialog
+                        title={`Relação com ${t.other.name}`}
+                        action={saveFactionTie.bind(null, faction.id)}
+                        submitLabel="Salvar relação"
+                        trigger={
+                          <Button variant="ghost" size="icon-sm" aria-label={`Editar relação com ${t.other.name}`}>
+                            <PencilIcon />
+                          </Button>
+                        }
+                      >
+                        <TieFields others={others} tie={{ otherId: t.other.id, kind: t.kind, notes: t.notes }} />
+                      </FormDialog>
+                      <ConfirmButton
+                        title={`Encerrar a relação com ${t.other.name}?`}
+                        description="Fica registrado no histórico das duas facções."
+                        confirmLabel="Encerrar"
+                        destructive
+                        action={deleteFactionTie.bind(null, t.id)}
+                        trigger={
+                          <Button variant="ghost" size="icon-sm" aria-label={`Encerrar relação com ${t.other.name}`}>
+                            <XIcon />
+                          </Button>
+                        }
+                      />
+                    </>
+                  )}
+                </div>
+              ))}
+            </GroupedList>
+          )}
+        </section>
+
         <section className="flex flex-col gap-3">
           <div className="flex items-center justify-between gap-3">
-            <h2 className="type-h2 text-grey-300">Histórico com a Leviatã</h2>
+            <h2 className="type-h2 text-grey-300">Histórico</h2>
             {canEdit && (
               <FormDialog
                 title="Registrar no histórico"
@@ -219,5 +296,44 @@ export default async function FactionPage({ params }: PageProps<"/faccoes/[id]">
         </section>
       )}
     </div>
+  );
+}
+
+/** Campos da relação com outra facção (criar ou editar). */
+function TieFields({ others, tie }: { others: { id: string; name: string }[]; tie?: { otherId: string; kind: string; notes: string | null } }) {
+  return (
+    <>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Facção" htmlFor="tie-other">
+          {tie ? (
+            <>
+              <input type="hidden" name="otherId" value={tie.otherId} />
+              <Input id="tie-other" value={others.find((o) => o.id === tie.otherId)?.name ?? ""} readOnly />
+            </>
+          ) : (
+            <NativeSelect id="tie-other" name="otherId" required defaultValue="">
+              <option value="">Escolha…</option>
+              {others.map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.name}
+                </option>
+              ))}
+            </NativeSelect>
+          )}
+        </Field>
+        <Field label="Tipo" htmlFor="tie-kind">
+          <NativeSelect id="tie-kind" name="kind" defaultValue={tie?.kind ?? "ALIANCA"}>
+            {FACTION_TIE_KINDS.map((k) => (
+              <option key={k} value={k}>
+                {FACTION_TIE[k].label}
+              </option>
+            ))}
+          </NativeSelect>
+        </Field>
+      </div>
+      <Field label="Observação (opcional)" htmlFor="tie-notes">
+        <Textarea id="tie-notes" name="notes" rows={2} maxLength={500} defaultValue={tie?.notes ?? ""} placeholder="Ex.: disputa pelo porto, fornecem munição um pro outro…" />
+      </Field>
+    </>
   );
 }

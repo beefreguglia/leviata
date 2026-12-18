@@ -136,6 +136,24 @@ export function parseFactionEventForm(fd: FormData) {
   });
 }
 
+export const FACTION_TIE_KINDS = ["ALIANCA", "NEGOCIO", "TENSAO", "GUERRA"] as const;
+
+/** Relação de uma facção com outra (a outra vem pelo id). */
+export const factionTieSchema = z.object({
+  otherId: z.string().trim().min(1, "Escolha a outra facção"),
+  kind: z.enum(FACTION_TIE_KINDS, { error: "Escolha o tipo da relação" }),
+  notes: optionalText(500),
+});
+
+export function parseFactionTieForm(fd: FormData) {
+  return factionTieSchema.parse({ otherId: str(fd, "otherId") ?? "", kind: str(fd, "kind"), notes: str(fd, "notes") });
+}
+
+/** O par fica sempre na mesma ordem, para Ballas×Vagos e Vagos×Ballas serem a mesma relação. */
+export function tiePair(x: string, y: string) {
+  return x < y ? { aId: x, bId: y } : { aId: y, bId: x };
+}
+
 // ---------------- Itens, farm e fabricação ----------------
 export const itemSchema = z.object({
   name: z.string().trim().min(2, "Nome muito curto").max(60),

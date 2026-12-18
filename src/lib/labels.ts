@@ -1,7 +1,7 @@
 import type {
   DiaryKind,
   AttendanceStatus, EventKind, EventResult, EventStatus, MapPinCategory, PilotRole, PropulsionKind,
-  AbsenceStatus, DossierStatus, FactionEventKind, FactionRelation, LoreCategory, MemberStatus, NoticePriority, Risk, StreamPlatform,
+  AbsenceStatus, DossierStatus, FactionEventKind, FactionRelation, FactionTieKind, LoreCategory, MemberStatus, NoticePriority, Risk, StreamPlatform,
 } from "@/generated/prisma/client";
 
 export const MEMBER_STATUS: Record<MemberStatus, { label: string; className: string }> = {
@@ -55,6 +55,14 @@ export const FACTION_RELATION: Record<FactionRelation, { label: string; classNam
   TENSA: { label: "Tensa", className: "bg-warning-low text-warning", dot: "bg-warning" },
   INIMIGA: { label: "Inimiga", className: "bg-danger-low text-danger-light", dot: "bg-danger-light" },
   GUERRA: { label: "Em guerra", className: "bg-danger-base text-white", dot: "bg-danger-base" },
+};
+
+/** Relação entre duas facções (sem a Leviatã). `stroke` é a cor da ligação no quadro investigativo. */
+export const FACTION_TIE: Record<FactionTieKind, { label: string; className: string; stroke: string; dash?: string }> = {
+  ALIANCA: { label: "Aliança", className: "bg-success-low text-success", stroke: "var(--success-light)" },
+  NEGOCIO: { label: "Negócios", className: "bg-cyan-low text-cyan-light", stroke: "var(--cyan-light)", dash: "12 7" },
+  TENSAO: { label: "Tensão", className: "bg-warning-low text-warning", stroke: "var(--warning-light)", dash: "4 6" },
+  GUERRA: { label: "Guerra", className: "bg-danger-base text-white", stroke: "var(--danger-light)" },
 };
 
 export const FACTION_EVENT_KIND: Record<FactionEventKind, { label: string }> = {

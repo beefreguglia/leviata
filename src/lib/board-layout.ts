@@ -6,7 +6,7 @@ export type Layout = Record<string, Point>;
 /** Tamanho dos cartões no quadro (px, sem zoom). O centro do cartão fica na posição. */
 export const CARD_W = 232;
 export function cardHeight(kind: BoardKind) {
-  return kind === "leviata" ? 96 : kind === "faccao" ? 88 : 112;
+  return kind === "leviata" ? 96 : kind === "faccao" ? 148 : 112;
 }
 
 const KIND_ORDER: BoardKind[] = ["pessoa", "lugar", "historico", "diario", "lore", "pista"];
@@ -33,6 +33,27 @@ function homes(graph: BoardGraph) {
     }
   }
   return home;
+}
+
+/**
+ * Ordem das facções no anel: começa pela mais ligada e vai puxando para o lado quem tem relação
+ * com a última colocada, para as linhas de aliança/guerra ficarem curtas e não cruzarem o quadro.
+ */
+export function ringOrder(ids: string[], ties: BoardEdge[]) {
+  const near = new Map<string, Set<string>>(ids.map((id) => [id, new Set()]));
+  for (const t of ties) {
+    near.get(t.from)?.add(t.to);
+    near.get(t.to)?.add(t.from);
+  }
+  const left = [...ids];
+  const out: string[] = [];
+  while (left.length) {
+    const last = out.at(-1);
+    let i = last ? left.findIndex((id) => near.get(last)!.has(id)) : -1;
+    if (i < 0) i = 0;
+    out.push(...left.splice(i, 1));
+  }
+  return out;
 }
 
 /** Distribui `count` cartões em arcos que saem de `center` na direção `angle`. */
@@ -102,7 +123,10 @@ export function layoutBoard(graph: BoardGraph, saved: Layout = {}): Layout {
   }
 
   layout[LEVIATA_NODE_ID] = { x: 0, y: 0 };
-  const factions = graph.nodes.filter((n) => n.kind === "faccao").sort((a, b) => (degree.get(b.id) ?? 0) - (degree.get(a.id) ?? 0));
+  const factions = ringOrder(
+    graph.nodes.filter((n) => n.kind === "faccao").sort((a, b) => (degree.get(b.id) ?? 0) - (degree.get(a.id) ?? 0)).map((n) => n.id),
+    graph.edges.filter((e) => e.kind === "entre"),
+  ).map((id) => ({ id }));
   const home = homes(graph);
   const clusters = new Map<string, string[]>(factions.map((f) => [f.id, []]));
   const loose: string[] = [];

@@ -129,6 +129,8 @@ const RUN: Record<AssistantActionKey, Run> = {
   "faccoes.apagar": byId(faccoes.deleteFaction),
   "faccoes.historico": faccoes.addFactionEvent,
   "faccoes.historico.apagar": byId(faccoes.deleteFactionEvent),
+  "faccoes.relacao": faccoes.saveFactionTie,
+  "faccoes.relacao.apagar": byId(faccoes.deleteFactionTie),
   "diario.registrar": create(diario.createDiaryEntry),
   "diario.editar": diario.updateDiaryEntry,
   "diario.apagar": byId(diario.deleteDiaryEntry),

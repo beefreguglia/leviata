@@ -21,13 +21,23 @@ export type BoardNode = {
   date?: string;
   href?: string;
   imageId?: string;
-  /** facção: cores e sigla do ícone */
-  faction?: { color: string; color2: string | null; tag: string | null; logoId: string | null };
+  /** facção: cores e sigla do ícone, 01, 02 e o que vende */
+  faction?: {
+    color: string;
+    color2: string | null;
+    tag: string | null;
+    logoId: string | null;
+    leader?: string | null;
+    viceLeader?: string | null;
+    sells?: string | null;
+  };
   /** palavras extras para a busca (apelido, placas, telefone…) */
   keywords?: string;
 };
 
-export type BoardEdgeKind = "relacao" | "integrante" | "vinculo" | "envolvida" | "mencao" | "manual";
+export type BoardEdgeKind = "relacao" | "entre" | "integrante" | "vinculo" | "envolvida" | "mencao" | "manual";
+/** Tipo da relação entre duas facções (espelha o enum FactionTieKind). */
+export type BoardTieKind = "ALIANCA" | "NEGOCIO" | "TENSAO" | "GUERRA";
 export type BoardTone = "aliada" | "neutra" | "tensa" | "inimiga";
 
 export type BoardEdge = {
@@ -37,6 +47,10 @@ export type BoardEdge = {
   kind: BoardEdgeKind;
   label?: string;
   tone?: BoardTone;
+  /** relação entre facções: o tipo */
+  tie?: BoardTieKind;
+  /** observação da ligação (relação entre facções) */
+  note?: string;
   /** id do BoardLink (barbante puxado à mão, pode ser removido) */
   manualId?: string;
 };
@@ -58,13 +72,45 @@ export const BOARD_KIND: Record<BoardKind, { label: string; plural: string }> = 
 export const FILTERABLE_KINDS = ["faccao", "pessoa", "diario", "lore", "historico", "lugar", "pista"] as const satisfies BoardKind[];
 
 export const BOARD_EDGE: Record<BoardEdgeKind, string> = {
-  relacao: "Relação",
+  relacao: "Relação com a Leviatã",
+  entre: "Relação entre facções",
   integrante: "Integrante",
   vinculo: "Vínculo",
   envolvida: "Envolvida",
   mencao: "Mencionado",
   manual: "Barbante",
 };
+
+/** Grupos de ligação para o filtro do quadro (cada grupo junta tipos parecidos). */
+export const EDGE_GROUPS = {
+  relacoes: { label: "Relações", kinds: ["relacao", "entre"] },
+  membros: { label: "Membros", kinds: ["integrante", "vinculo"] },
+  eventos: { label: "Eventos", kinds: ["envolvida"] },
+  mencoes: { label: "Menções", kinds: ["mencao"] },
+  barbantes: { label: "Barbantes", kinds: ["manual"] },
+} as const satisfies Record<string, { label: string; kinds: BoardEdgeKind[] }>;
+export type EdgeGroup = keyof typeof EDGE_GROUPS;
+export const EDGE_GROUP_KEYS = Object.keys(EDGE_GROUPS) as EdgeGroup[];
+
+export function edgeGroupOf(kind: BoardEdgeKind): EdgeGroup {
+  return EDGE_GROUP_KEYS.find((g) => (EDGE_GROUPS[g].kinds as readonly BoardEdgeKind[]).includes(kind))!;
+}
+
+/** "Vende" da descrição da facção (linha que começa com **Vende:**), sem a marcação. */
+export function sellsFrom(description: string | null | undefined) {
+  const m = description?.match(/\*\*Vende:\*\*\s*([^\n]+)/);
+  return m ? m[1].replace(/[*_`]/g, "").replace(/\.$/, "").trim() || null : null;
+}
+
+/** A ficha é do 01 ou do 02? Compara o nome (sem acento/maiúscula); "Bianca" acha "Bianca Delucca". */
+export function leadershipOf(name: string, leader?: string | null, viceLeader?: string | null): "01" | "02" | null {
+  const n = normalizeText(name);
+  const is = (who?: string | null) => {
+    const w = who ? normalizeText(who) : "";
+    return w.length >= 2 && (n === w || n.startsWith(`${w} `));
+  };
+  return is(leader) ? "01" : is(viceLeader) ? "02" : null;
+}
 
 export const LEVIATA_NODE_ID = "leviata:fac";
 

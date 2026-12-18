@@ -27,7 +27,7 @@ export const ASSISTANT_ACTIONS = [
   "vendas.criar", "vendas.cancelar",
   // cidade
   "lore.criar", "lore.editar", "lore.apagar",
-  "faccoes.criar", "faccoes.editar", "faccoes.apagar", "faccoes.historico", "faccoes.historico.apagar",
+  "faccoes.criar", "faccoes.editar", "faccoes.apagar", "faccoes.historico", "faccoes.historico.apagar", "faccoes.relacao", "faccoes.relacao.apagar",
   "diario.registrar", "diario.editar", "diario.apagar",
   "dossie.criar", "dossie.editar", "dossie.apagar", "dossie.placa", "dossie.placa.apagar", "dossie.vinculo", "dossie.vinculo.apagar",
   "quadro.pista", "quadro.pista.editar", "quadro.pista.apagar", "quadro.ligar", "quadro.desligar", "quadro.mover", "quadro.reorganizar",

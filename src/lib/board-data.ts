@@ -2,14 +2,16 @@ import "server-only";
 import { db } from "@/lib/db";
 import type { Viewer } from "@/lib/session";
 import { toDateInputBRT } from "@/lib/dates";
-import { DIARY_KIND, DOSSIER_STATUS, FACTION_EVENT_KIND, FACTION_RELATION, LORE_CATEGORY, PIN_CATEGORY, RISK } from "@/lib/labels";
+import { DIARY_KIND, DOSSIER_STATUS, FACTION_EVENT_KIND, FACTION_RELATION, FACTION_TIE, LORE_CATEGORY, PIN_CATEGORY, RISK } from "@/lib/labels";
 import type { FactionRelation } from "@/generated/prisma/client";
 import {
   findMentions,
+  leadershipOf,
   LEVIATA_NODE_ID,
   mergeEdges,
   nodeId,
   plainExcerpt,
+  sellsFrom,
   type BoardEdge,
   type BoardGraph,
   type BoardNode,
@@ -43,8 +45,9 @@ export async function loadBoard(viewer: Viewer, days: number): Promise<{ graph: 
   };
   const none = Promise.resolve([] as never[]);
 
-  const [factions, dossiers, links, diary, lore, events, pins, notes, manual, saved] = await Promise.all([
+  const [factions, ties, dossiers, links, diary, lore, events, pins, notes, manual, saved] = await Promise.all([
     can.faccoes ? db.faction.findMany({ orderBy: { name: "asc" } }) : none,
+    can.faccoes ? db.factionTie.findMany() : none,
     can.dossie ? db.dossier.findMany({ include: { vehicles: true }, orderBy: { updatedAt: "desc" }, take: 500 }) : none,
     can.dossie ? db.dossierLink.findMany() : none,
     can.diario
@@ -67,7 +70,6 @@ export async function loadBoard(viewer: Viewer, days: number): Promise<{ graph: 
 
   const nodes: BoardNode[] = [{ id: LEVIATA_NODE_ID, kind: "leviata", title: "Leviatã", subtitle: "Nossa facção" }];
   const edges: BoardEdge[] = [];
-  const factionIds = new Set(factions.map((f) => f.id));
 
   for (const f of factions) {
     const id = nodeId("faccao", f.id);
@@ -79,11 +81,23 @@ export async function loadBoard(viewer: Viewer, days: number): Promise<{ graph: 
       text: plainExcerpt(f.description),
       badges: [FACTION_RELATION[f.relation], ...(f.isActive ? [] : [{ label: "Inativa", className: "bg-grey-700 text-grey-300" }])],
       href: `/faccoes/${f.id}`,
-      faction: { color: f.color, color2: f.color2, tag: f.tag, logoId: f.logoId },
+      faction: { color: f.color, color2: f.color2, tag: f.tag, logoId: f.logoId, leader: f.leader, viceLeader: f.viceLeader, sells: sellsFrom(f.description) },
       keywords: [f.tag, f.leader, f.viceLeader].filter(Boolean).join(" "),
     });
     edges.push({ id: `rel:${f.id}`, from: LEVIATA_NODE_ID, to: id, kind: "relacao", label: FACTION_RELATION[f.relation].label, tone: TONE[f.relation] });
   }
+  for (const t of ties) {
+    edges.push({
+      id: `tie:${t.id}`,
+      from: nodeId("faccao", t.aId),
+      to: nodeId("faccao", t.bId),
+      kind: "entre",
+      tie: t.kind,
+      label: FACTION_TIE[t.kind].label,
+      note: t.notes ?? undefined,
+    });
+  }
+  const factionById = new Map(factions.map((f) => [f.id, f]));
 
   for (const d of dossiers) {
     const id = nodeId("pessoa", d.id);
@@ -98,8 +112,11 @@ export async function loadBoard(viewer: Viewer, days: number): Promise<{ graph: 
       imageId: d.imageIds[0],
       keywords: [d.nickname, d.phone, d.passport, ...d.vehicles.flatMap((v) => [v.plate, v.model])].filter(Boolean).join(" "),
     });
-    if (d.factionId && factionIds.has(d.factionId)) {
-      edges.push({ id: `int:${d.id}`, from: id, to: nodeId("faccao", d.factionId), kind: "integrante", label: "Integrante" });
+    const fac = d.factionId ? factionById.get(d.factionId) : undefined;
+    if (fac) {
+      const role = leadershipOf(d.name, fac.leader, fac.viceLeader);
+      edges.push({ id: `int:${d.id}`, from: id, to: nodeId("faccao", fac.id), kind: "integrante", label: role ?? "Integrante" });
+      if (role) nodes[nodes.length - 1].badges!.unshift({ label: role, className: "bg-cyan-low text-cyan-light" });
     }
   }
   for (const l of links) {

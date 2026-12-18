@@ -215,6 +215,13 @@ describe("assistente: tudo que a tela faz", () => {
     expect(await db.faction.findFirstOrThrow()).toMatchObject({ relation: "ALIADA", leader: "Big", color2: "#ff0000", isActive: true });
     await lead("registrar_historico_faccao", { faccao: "Ballas", titulo: "Fechamos acordo", tipo: "ACORDO" });
     await lead("apagar_historico_faccao", { alvo: "Fechamos acordo" });
+    await lead("criar_faccao", { nome: "Vagos", sigla: "VGS" });
+    await lead("relacionar_faccoes", { faccao: "Vagos", outra: "Ballas", tipo: "GUERRA", observacao: "Disputa pelo porto" });
+    expect(await db.factionTie.findFirstOrThrow()).toMatchObject({ kind: "GUERRA", notes: "Disputa pelo porto" });
+    const listed = await call("dev-lider", "listar_faccoes", {});
+    expect(listed.result).toContain("Ballas: Guerra (Disputa pelo porto)");
+    await lead("encerrar_relacao_faccoes", { alvo: "Ballas Vagos" });
+    expect(await db.factionTie.count()).toBe(0);
 
     await act("dev-soldado", "registrar_diario", { titulo: "Tiroteio na praia", tipo: "CONFLITO", faccao: "Ballas" });
     await act("dev-soldado", "editar_diario", { alvo: "Tiroteio", detalhes: "Sem feridos" });

@@ -15,6 +15,17 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: "2026-12-18-relacoes-entre-faccoes",
+    date: "2026-12-18",
+    title: "Relações entre facções e facção no centro do quadro",
+    items: [
+      "Na página de cada facção há uma seção nova, **Relações com outras facções**, para registrar quem é aliado, quem faz negócios, quem está em tensão e quem está em guerra, com uma observação. Cada mudança entra no histórico das duas facções.",
+      "No **Quadro investigativo** cada facção virou o centro do seu grupo. O cartão mostra o 01, o 02, o que ela vende e quantos membros e eventos tem, e as fichas do 01 e do 02 aparecem marcadas.",
+      "As relações aparecem no quadro como linhas grossas e coloridas, sempre com o nome escrito. Facções que têm relação ficam lado a lado.",
+      "No quadro, o botão **Mapa político** mostra só as facções e as relações entre elas. Os novos filtros de **Ligações** escondem ou mostram relações, membros, eventos, menções e barbantes, e o painel do cartão separa as ligações por tipo.",
+    ],
+  },
+  {
     id: "2026-12-07-ranking-discord",
     date: "2026-12-07",
     title: "Ranking e destaques do Discord no painel",

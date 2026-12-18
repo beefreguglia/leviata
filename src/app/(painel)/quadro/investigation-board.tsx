@@ -36,11 +36,15 @@ import { UploadImage } from "@/components/upload-image";
 import { BrandMark } from "@/components/layout/logo";
 import { FactionAvatar } from "@/app/(painel)/faccoes/faction-avatar";
 import { fmtDate } from "@/lib/dates";
+import { FACTION_TIE } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 import type { ActionResult } from "@/lib/actions";
 import {
   BOARD_EDGE,
   BOARD_KIND,
+  EDGE_GROUP_KEYS,
+  EDGE_GROUPS,
+  edgeGroupOf,
   FILTERABLE_KINDS,
   neighborsOf,
   searchText,
@@ -48,6 +52,7 @@ import {
   type BoardGraph,
   type BoardKind,
   type BoardNode,
+  type EdgeGroup,
 } from "@/lib/board";
 import { boundsOf, CARD_W, cardHeight, layoutBoard, type Layout, type Point } from "@/lib/board-layout";
 
@@ -87,8 +92,10 @@ function stringStyle(edge: BoardEdge): { stroke: string; width: number; dash?: s
   if (edge.kind === "manual" || edge.kind === "vinculo") return { stroke: "var(--danger-light)", width: 2.5 };
   if (edge.kind === "relacao") {
     const stroke = { aliada: "var(--success-light)", neutra: "var(--grey-400)", tensa: "var(--warning-light)", inimiga: "var(--danger-base)" }[edge.tone ?? "neutra"];
-    return { stroke, width: 2.5 };
+    return { stroke, width: 3.5 };
   }
+  // relação entre facções: a mais grossa do quadro, cor e traço pelo tipo
+  if (edge.kind === "entre" && edge.tie) return { stroke: FACTION_TIE[edge.tie].stroke, width: 4.5, dash: FACTION_TIE[edge.tie].dash };
   if (edge.kind === "mencao") return { stroke: "var(--grey-500)", width: 1.5, dash: "6 6" };
   return { stroke: "var(--grey-400)", width: 1.75 };
 }
@@ -108,6 +115,13 @@ function pinOf(p: Point, kind: BoardKind): Point {
 function parseHidden(raw: string | null): Set<BoardKind> {
   return new Set((raw ?? "").split(",").filter((k): k is BoardKind => (FILTERABLE_KINDS as readonly string[]).includes(k)));
 }
+
+function parseHiddenEdges(raw: string | null): Set<EdgeGroup> {
+  return new Set((raw ?? "").split(",").filter((g): g is EdgeGroup => (EDGE_GROUP_KEYS as string[]).includes(g)));
+}
+
+/** "Mapa político": só as facções e as relações entre elas. */
+const POLITICAL_HIDDEN: BoardKind[] = FILTERABLE_KINDS.filter((k) => k !== "faccao");
 
 /** Atualiza a query string sem navegar (o quadro não recarrega, mas o link fica compartilhável). */
 function setParam(key: string, value: string | null) {
@@ -134,6 +148,7 @@ export function InvestigationBoard({ graph, positions, canEdit, moveCards, creat
   const [view, setView] = useState<View>({ x: 0, y: 0, k: 0.6 });
   const [animate, setAnimate] = useState(false);
   const [hidden, setHidden] = useState<Set<BoardKind>>(() => parseHidden(params.get("ocultar")));
+  const [hiddenEdges, setHiddenEdges] = useState<Set<EdgeGroup>>(() => parseHiddenEdges(params.get("lig")));
   const [selectedId, setSelectedId] = useState<string | null>(() => {
     const no = params.get("no");
     return no && graph.nodes.some((n) => n.id === no) ? no : null;
@@ -143,7 +158,10 @@ export function InvestigationBoard({ graph, positions, canEdit, moveCards, creat
 
   const visibleNodes = useMemo(() => graph.nodes.filter((n) => !hidden.has(n.kind)), [graph.nodes, hidden]);
   const visibleIds = useMemo(() => new Set(visibleNodes.map((n) => n.id)), [visibleNodes]);
-  const visibleEdges = useMemo(() => graph.edges.filter((e) => visibleIds.has(e.from) && visibleIds.has(e.to)), [graph.edges, visibleIds]);
+  const visibleEdges = useMemo(
+    () => graph.edges.filter((e) => visibleIds.has(e.from) && visibleIds.has(e.to) && !hiddenEdges.has(edgeGroupOf(e.kind))),
+    [graph.edges, visibleIds, hiddenEdges],
+  );
 
   const selected = selectedId ? (byId.get(selectedId) ?? null) : null;
   const neighbors = useMemo(() => (selected ? neighborsOf({ nodes: visibleNodes, edges: visibleEdges }, selected.id) : []), [selected, visibleNodes, visibleEdges]);
@@ -154,6 +172,24 @@ export function InvestigationBoard({ graph, positions, canEdit, moveCards, creat
     for (const n of graph.nodes) c[n.kind] = (c[n.kind] ?? 0) + 1;
     return c;
   }, [graph.nodes]);
+  const edgeCounts = useMemo(() => {
+    const c = {} as Record<EdgeGroup, number>;
+    for (const e of graph.edges) c[edgeGroupOf(e.kind)] = (c[edgeGroupOf(e.kind)] ?? 0) + 1;
+    return c;
+  }, [graph.edges]);
+  /** Membros e eventos de cada facção, para o cartão dela. */
+  const factionStats = useMemo(() => {
+    const out = new Map<string, { membros: number; eventos: number }>();
+    for (const e of graph.edges) {
+      if (e.kind !== "integrante" && e.kind !== "envolvida") continue;
+      const st = out.get(e.to) ?? { membros: 0, eventos: 0 };
+      if (e.kind === "integrante") st.membros++;
+      else st.eventos++;
+      out.set(e.to, st);
+    }
+    return out;
+  }, [graph.edges]);
+  const political = POLITICAL_HIDDEN.every((k) => hidden.has(k) || !counts[k]);
 
   const withAnimation = useCallback((next: View) => {
     setAnimate(true);
@@ -171,7 +207,7 @@ export function InvestigationBoard({ graph, positions, canEdit, moveCards, creat
       const b = boundsOf(subset, kinds);
       const w = el.clientWidth;
       const h = el.clientHeight;
-      const k = Math.min(1.1, Math.max(0.5, Math.min(w / (b.maxX - b.minX + 120), h / (b.maxY - b.minY + 120))));
+      const k = Math.min(1.1, Math.max(0.35, Math.min(w / (b.maxX - b.minX + 120), h / (b.maxY - b.minY + 120))));
       withAnimation({ k, x: w / 2 - ((b.minX + b.maxX) / 2) * k, y: h / 2 - ((b.minY + b.maxY) / 2) * k });
     },
     [layout, kinds, visibleIds, withAnimation],
@@ -247,6 +283,25 @@ export function InvestigationBoard({ graph, positions, canEdit, moveCards, creat
       return next;
     });
     if (selected?.kind === kind) close();
+  };
+
+  const toggleEdges = (group: EdgeGroup) => {
+    setHiddenEdges((prev) => {
+      const next = new Set(prev);
+      if (next.has(group)) next.delete(group);
+      else next.add(group);
+      setParam("lig", next.size ? [...next].join(",") : null);
+      return next;
+    });
+  };
+
+  const togglePolitical = () => {
+    const next = new Set<BoardKind>(political ? [] : POLITICAL_HIDDEN);
+    setHidden(next);
+    setParam("ocultar", next.size ? [...next].join(",") : null);
+    if (selected && next.has(selected.kind)) close();
+    // dá tempo de os cartões sumirem antes de enquadrar
+    requestAnimationFrame(() => fit(graph.nodes.filter((n) => !next.has(n.kind)).map((n) => n.id)));
   };
 
   // ---- arrastar: fundo move o quadro; cartão move o cartão (quem pode arrumar) ----
@@ -349,7 +404,10 @@ export function InvestigationBoard({ graph, positions, canEdit, moveCards, creat
     [visibleNodes],
   );
 
-  const labelEdges = visibleEdges.filter((e) => e.label && (e.kind === "manual" || (lit && (e.from === selectedId || e.to === selectedId))));
+  // relações e barbantes sempre com o nome; o resto só no cartão aberto
+  const labelEdges = visibleEdges.filter(
+    (e) => e.label && (e.kind === "manual" || e.kind === "relacao" || e.kind === "entre" || (lit && (e.from === selectedId || e.to === selectedId))),
+  );
 
   return (
     <div className="flex flex-col gap-3">
@@ -389,11 +447,36 @@ export function InvestigationBoard({ graph, positions, canEdit, moveCards, creat
             );
           })}
         </div>
+        <Button variant={political ? "default" : "secondary"} aria-pressed={political} onClick={togglePolitical} className="lg:ml-auto">
+          <FlagIcon /> Mapa político
+        </Button>
         {canEdit && (
-          <Button className="lg:ml-auto" onClick={() => setDialog({ mode: "note", at: center() })}>
+          <Button onClick={() => setDialog({ mode: "note", at: center() })}>
             <StickyNoteIcon /> Colar pista
           </Button>
         )}
+      </div>
+
+      <div role="group" aria-label="Ligações" className="flex flex-wrap items-center gap-1.5">
+        <span className="type-label mr-1 text-grey-300">Ligações</span>
+        {EDGE_GROUP_KEYS.filter((g) => edgeCounts[g]).map((g) => {
+          const on = !hiddenEdges.has(g);
+          return (
+            <button
+              key={g}
+              type="button"
+              aria-pressed={on}
+              onClick={() => toggleEdges(g)}
+              className={cn(
+                "inline-flex min-h-10 items-center gap-2 rounded-full border px-3 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
+                on ? "border-white/15 bg-grey-700 text-grey-100 hover:bg-grey-600" : "border-dashed border-white/15 text-grey-400 hover:text-grey-200",
+              )}
+            >
+              {EDGE_GROUPS[g].label}
+              <span className="tabular-nums text-grey-400">{edgeCounts[g]}</span>
+            </button>
+          );
+        })}
       </div>
 
       <div
@@ -440,6 +523,7 @@ export function InvestigationBoard({ graph, positions, canEdit, moveCards, creat
               selected={n.id === selectedId}
               dimmed={!!lit && !lit.has(n.id)}
               draggable={canEdit}
+              stats={factionStats.get(n.id)}
               onSelect={onCardClick}
             />
           ))}
@@ -455,11 +539,13 @@ export function InvestigationBoard({ graph, positions, canEdit, moveCards, creat
             return (
               <span
                 key={`lbl:${e.id}`}
+                data-edge-label={e.kind}
                 className={cn(
                   "pointer-events-none absolute max-w-48 -translate-x-1/2 -translate-y-1/2 truncate rounded-full bg-grey-900/95 px-2.5 py-1 text-xs font-semibold text-grey-100 ring-1 ring-white/15",
+                  e.kind === "entre" && "px-3 text-sm ring-2",
                   lit && !(e.from === selectedId || e.to === selectedId) && "opacity-20",
                 )}
-                style={{ left: x, top: y }}
+                style={{ left: x, top: y, ...(e.kind === "entre" || e.kind === "relacao" ? { color: stringStyle(e).stroke, ["--tw-ring-color" as string]: stringStyle(e).stroke } : {}) }}
               >
                 {e.label}
               </span>
@@ -587,6 +673,7 @@ const BoardCard = memo(function BoardCard({
   selected,
   dimmed,
   draggable,
+  stats,
   onSelect,
 }: {
   node: BoardNode;
@@ -594,6 +681,7 @@ const BoardCard = memo(function BoardCard({
   selected: boolean;
   dimmed: boolean;
   draggable: boolean;
+  stats?: { membros: number; eventos: number };
   onSelect: (id: string) => void;
 }) {
   if (!at) return null;
@@ -630,12 +718,42 @@ const BoardCard = memo(function BoardCard({
           <span className="type-h3 text-grey-100">Leviatã</span>
         </span>
       ) : node.kind === "faccao" && node.faction ? (
-        <span className="flex min-w-0 items-center gap-3">
-          <FactionAvatar name={node.title} {...node.faction} className="size-11" />
-          <span className="flex min-w-0 flex-col gap-1">
-            <span className="truncate font-bold text-grey-100">{node.title}</span>
-            {node.badges?.[0] && <StatusBadge {...node.badges[0]} className="h-6 self-start px-2 text-xs" />}
+        <span className="flex min-w-0 flex-col gap-2">
+          <span className="flex min-w-0 items-center gap-3">
+            <FactionAvatar
+              name={node.title}
+              tag={node.faction.tag}
+              color={node.faction.color}
+              color2={node.faction.color2}
+              logoId={node.faction.logoId}
+              className="size-11"
+            />
+            <span className="flex min-w-0 flex-col gap-1">
+              <span className="truncate text-base font-bold text-grey-100">{node.title}</span>
+              {node.badges?.[0] && <StatusBadge {...node.badges[0]} className="h-6 self-start px-2 text-xs" />}
+            </span>
           </span>
+          {(node.faction.leader || node.faction.viceLeader) && (
+            <span className="truncate text-xs text-grey-200">
+              {node.faction.leader && (
+                <>
+                  <b className="text-cyan-light tabular-nums">01</b> {node.faction.leader}
+                </>
+              )}
+              {node.faction.leader && node.faction.viceLeader && " · "}
+              {node.faction.viceLeader && (
+                <>
+                  <b className="text-cyan-light tabular-nums">02</b> {node.faction.viceLeader}
+                </>
+              )}
+            </span>
+          )}
+          {node.faction.sells && <span className="line-clamp-1 text-xs text-grey-300">Vende: {node.faction.sells}</span>}
+          {stats && (
+            <span className="text-xs text-grey-400 tabular-nums">
+              {stats.membros} {stats.membros === 1 ? "membro" : "membros"} · {stats.eventos} {stats.eventos === 1 ? "evento" : "eventos"}
+            </span>
+          )}
         </span>
       ) : node.kind === "pessoa" ? (
         <span className="flex min-w-0 items-start gap-3">
@@ -671,22 +789,51 @@ const BoardCard = memo(function BoardCard({
 });
 
 function Legend() {
-  const items: { label: string; stroke: string; dash?: string }[] = [
-    { label: "Barbante / vínculo", stroke: "var(--danger-light)" },
-    { label: "Faz parte", stroke: "var(--grey-400)" },
-    { label: "Mencionado", stroke: "var(--grey-500)", dash: "4 4" },
+  const sections: { title: string; items: { label: string; stroke: string; dash?: string; width: number }[] }[] = [
+    {
+      title: "Entre facções",
+      items: (Object.keys(FACTION_TIE) as (keyof typeof FACTION_TIE)[]).map((k) => ({ label: FACTION_TIE[k].label, stroke: FACTION_TIE[k].stroke, dash: FACTION_TIE[k].dash, width: 4 })),
+    },
+    {
+      title: "Com a Leviatã",
+      items: [
+        { label: "Aliada", stroke: "var(--success-light)", width: 3 },
+        { label: "Neutra", stroke: "var(--grey-400)", width: 3 },
+        { label: "Tensa", stroke: "var(--warning-light)", width: 3 },
+        { label: "Inimiga / guerra", stroke: "var(--danger-base)", width: 3 },
+      ],
+    },
+    {
+      title: "Outras",
+      items: [
+        { label: "Membro / evento", stroke: "var(--grey-400)", width: 2 },
+        { label: "Mencionado", stroke: "var(--grey-500)", dash: "4 4", width: 2 },
+        { label: "Barbante / vínculo", stroke: "var(--danger-light)", width: 2 },
+      ],
+    },
   ];
   return (
-    <div data-board-ui className="absolute top-3 left-3 hidden flex-col gap-1 rounded-md bg-grey-900/90 px-3 py-2 ring-1 ring-white/10 sm:flex">
-      {items.map((i) => (
-        <span key={i.label} className="flex items-center gap-2 text-xs text-grey-300">
-          <svg width="24" height="6" aria-hidden>
-            <line x1="0" y1="3" x2="24" y2="3" stroke={i.stroke} strokeWidth="2" strokeDasharray={i.dash} />
-          </svg>
-          {i.label}
-        </span>
-      ))}
-    </div>
+    <details data-board-ui className="group absolute top-3 left-3 hidden rounded-md bg-grey-900/90 ring-1 ring-white/10 sm:block">
+      <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 px-3 text-sm font-semibold text-grey-200 focus-visible:outline-2 focus-visible:outline-primary">
+        Legenda
+        <span aria-hidden className="text-grey-400 transition-transform group-open:rotate-180">▾</span>
+      </summary>
+      <div className="flex flex-col gap-3 px-3 pb-3">
+        {sections.map((sec) => (
+          <div key={sec.title} className="flex flex-col gap-1">
+            <span className="type-label text-grey-400">{sec.title}</span>
+            {sec.items.map((i) => (
+              <span key={i.label} className="flex items-center gap-2 text-xs text-grey-300">
+                <svg width="28" height="8" aria-hidden>
+                  <line x1="0" y1="4" x2="28" y2="4" stroke={i.stroke} strokeWidth={i.width} strokeDasharray={i.dash} />
+                </svg>
+                {i.label}
+              </span>
+            ))}
+          </div>
+        ))}
+      </div>
+    </details>
   );
 }
 
@@ -781,43 +928,63 @@ function NodePanel({
           )}
         </div>
 
-        <section aria-label="Ligações" className="flex flex-col gap-2">
+        <section aria-label="Ligações" className="flex flex-col gap-3">
           <h3 className="type-label text-grey-300">
             Ligações <span className="tabular-nums">({neighbors.length})</span>
           </h3>
           {neighbors.length === 0 ? (
             <p className="text-sm text-grey-300">Nenhum barbante ainda.{canEdit ? " Use “Puxar barbante” para ligar este cartão a outro." : ""}</p>
           ) : (
-            <ul className="flex flex-col divide-y divide-white/10 rounded-md border border-white/10">
-              {neighbors.map(({ edge, node: other }) => (
-                <li key={edge.id} className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={() => onFocus(other.id)}
-                    className="flex min-h-12 min-w-0 flex-1 flex-col justify-center px-3 py-2 text-left hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-primary"
-                  >
-                    <span className="truncate text-sm font-semibold text-grey-100">{other.title}</span>
-                    <span className="truncate text-xs text-grey-300">
-                      {BOARD_KIND[other.kind].label} · {edge.label ?? BOARD_EDGE[edge.kind]}
-                    </span>
-                  </button>
-                  {canEdit && edge.manualId && (
-                    <ConfirmButton
-                      title="Cortar este barbante?"
-                      description={`Desfaz a ligação com “${other.title}”.`}
-                      confirmLabel="Cortar"
-                      destructive
-                      action={() => deleteLink(edge.manualId!)}
-                      trigger={
-                        <Button variant="ghost" size="icon" aria-label={`Cortar barbante com ${other.title}`} className="mr-1">
-                          <UnlinkIcon />
-                        </Button>
-                      }
-                    />
-                  )}
-                </li>
-              ))}
-            </ul>
+            EDGE_GROUP_KEYS.map((g) => {
+              const items = neighbors.filter((n) => edgeGroupOf(n.edge.kind) === g);
+              if (!items.length) return null;
+              return (
+                <div key={g} className="flex flex-col gap-1.5">
+                  <h4 className="text-xs font-semibold text-grey-400">
+                    {EDGE_GROUPS[g].label} <span className="tabular-nums">({items.length})</span>
+                  </h4>
+                  <ul aria-label={EDGE_GROUPS[g].label} className="flex flex-col divide-y divide-white/10 rounded-md border border-white/10">
+                    {items.map(({ edge, node: other }) => (
+                      <li key={edge.id} className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => onFocus(other.id)}
+                          className="flex min-h-12 min-w-0 flex-1 flex-col justify-center px-3 py-2 text-left hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-primary"
+                        >
+                          <span className="truncate text-sm font-semibold text-grey-100">{other.title}</span>
+                          <span className="truncate text-xs text-grey-300">
+                            {edge.kind === "entre" || edge.kind === "relacao" ? (
+                              <span className="font-semibold" style={{ color: edge.kind === "entre" && edge.tie ? FACTION_TIE[edge.tie].stroke : undefined }}>
+                                {edge.label}
+                              </span>
+                            ) : (
+                              <>
+                                {BOARD_KIND[other.kind].label} · {edge.label ?? BOARD_EDGE[edge.kind]}
+                              </>
+                            )}
+                          </span>
+                          {edge.note && <span className="text-xs break-words text-grey-400">{edge.note}</span>}
+                        </button>
+                        {canEdit && edge.manualId && (
+                          <ConfirmButton
+                            title="Cortar este barbante?"
+                            description={`Desfaz a ligação com “${other.title}”.`}
+                            confirmLabel="Cortar"
+                            destructive
+                            action={() => deleteLink(edge.manualId!)}
+                            trigger={
+                              <Button variant="ghost" size="icon" aria-label={`Cortar barbante com ${other.title}`} className="mr-1">
+                                <UnlinkIcon />
+                              </Button>
+                            }
+                          />
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              );
+            })
           )}
         </section>
       </div>
