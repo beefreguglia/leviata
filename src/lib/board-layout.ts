@@ -169,6 +169,11 @@ export function layoutBoard(graph: BoardGraph, saved: Layout = {}): Layout {
   }
   fixed.add(LEVIATA_NODE_ID);
   relax(layout, kinds, fixed);
+  // posições inteiras: seno/cosseno podem diferir na última casa entre servidor e navegador
+  for (const p of Object.values(layout)) {
+    p.x = Math.round(p.x);
+    p.y = Math.round(p.y);
+  }
   return layout;
 }
 

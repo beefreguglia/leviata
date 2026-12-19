@@ -15,6 +15,16 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: "2026-12-18-quadro-cortica",
+    date: "2026-12-18",
+    title: "Quadro investigativo com cara de mural de investigação",
+    items: [
+      "O **Quadro investigativo** virou um mural de cortiça, com cartões presos por alfinetes e ligados por barbante.",
+      "Cada coisa tem o seu papel: a facção é uma pasta com a relação carimbada, a pessoa é uma polaroide, o diário e o histórico são relatórios datilografados, a lore é uma ficha pautada e a pista é um post-it.",
+      "Os nomes das ligações aparecem em etiquetas de papel presas no barbante.",
+    ],
+  },
+  {
     id: "2026-12-18-relacoes-entre-faccoes",
     date: "2026-12-18",
     title: "Relações entre facções e facção no centro do quadro",

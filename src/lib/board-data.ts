@@ -81,7 +81,7 @@ export async function loadBoard(viewer: Viewer, days: number): Promise<{ graph: 
       text: plainExcerpt(f.description),
       badges: [FACTION_RELATION[f.relation], ...(f.isActive ? [] : [{ label: "Inativa", className: "bg-grey-700 text-grey-300" }])],
       href: `/faccoes/${f.id}`,
-      faction: { color: f.color, color2: f.color2, tag: f.tag, logoId: f.logoId, leader: f.leader, viceLeader: f.viceLeader, sells: sellsFrom(f.description) },
+      faction: { color: f.color, color2: f.color2, tag: f.tag, logoId: f.logoId, leader: f.leader, viceLeader: f.viceLeader, sells: sellsFrom(f.description), tone: TONE[f.relation] },
       keywords: [f.tag, f.leader, f.viceLeader].filter(Boolean).join(" "),
     });
     edges.push({ id: `rel:${f.id}`, from: LEVIATA_NODE_ID, to: id, kind: "relacao", label: FACTION_RELATION[f.relation].label, tone: TONE[f.relation] });

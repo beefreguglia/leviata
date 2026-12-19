@@ -36,6 +36,21 @@
   --color-warning-base: var(--warning-base);
   --color-danger-low: var(--danger-low);
   --color-warning-low: var(--warning-low);
+  --color-cork: var(--cork);
+  --color-cork-frame: var(--cork-frame);
+  --color-paper: var(--paper);
+  --color-paper-white: var(--paper-white);
+  --color-newsprint: var(--newsprint);
+  --color-manila: var(--manila);
+  --color-sticky: var(--sticky);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-ink-red: var(--ink-red);
+  --color-ink-green: var(--ink-green);
+  --color-ink-amber: var(--ink-amber);
+  --color-ink-blue: var(--ink-blue);
+  --color-twine: var(--twine);
+  --color-yarn: var(--yarn);
   /* raio de cards/blocos */
   --radius-card: 1.25rem; /* cards, blocos e modais = 20px (Andromeda radii.lg) */
   /* line-heights Andromeda */
@@ -123,6 +138,22 @@
   --warning-light: #fba94c;
   --warning-base: #eb8a1d;
   --warning-low: #2e1b06;
+  /* quadro investigativo: cortiça, papéis, tinta e barbante */
+  --cork: #4b3524;
+  --cork-frame: #2a1b10;
+  --paper: #efe8d6;
+  --paper-white: #f7f4ec;
+  --newsprint: #e3dbc5;
+  --manila: #dcc089;
+  --sticky: #f4d862;
+  --ink: #221e18;
+  --ink-soft: #574e41;
+  --ink-red: #a11f1a;
+  --ink-green: #1b6532;
+  --ink-amber: #774200;
+  --ink-blue: #1f4c88;
+  --twine: #d2bb91;
+  --yarn: #e2373d;
 
   /* tokens semânticos (shadcn) → Andromeda */
   --background: var(--grey-900); /* color-background */
@@ -295,7 +326,18 @@
 
 /* Quadro investigativo: fundo escuro pontilhado, como um painel de cortiça à noite. */
 @utility board-surface {
-  background-color: var(--background);
-  background-image: radial-gradient(rgb(255 255 255 / 0.07) 1px, transparent 1px);
-  background-size: 24px 24px;
+  /* cortiça: pintas claras e escuras de tamanhos diferentes; --bx/--by/--bk acompanham o quadro */
+  --cork-a: calc(13px * var(--bk, 1));
+  --cork-b: calc(19px * var(--bk, 1));
+  --cork-c: calc(29px * var(--bk, 1));
+  --cork-d: calc(41px * var(--bk, 1));
+  background-color: var(--cork);
+  background-image:
+    radial-gradient(circle at 20% 30%, rgb(0 0 0 / 0.32) 0.9px, transparent 1.8px),
+    radial-gradient(circle at 70% 60%, rgb(255 222 170 / 0.13) 1px, transparent 2.1px),
+    radial-gradient(circle at 40% 80%, rgb(0 0 0 / 0.22) 1.4px, transparent 2.6px),
+    radial-gradient(circle at 85% 20%, rgb(255 222 170 / 0.08) 2px, transparent 3.4px);
+  background-size: var(--cork-a) var(--cork-a), var(--cork-b) var(--cork-b), var(--cork-c) var(--cork-c), var(--cork-d) var(--cork-d);
+  background-position: var(--bx, 0) var(--by, 0);
+  box-shadow: inset 0 0 140px rgb(0 0 0 / 0.6), inset 0 0 0 1px rgb(0 0 0 / 0.5);
 }

@@ -30,6 +30,8 @@ export type BoardNode = {
     leader?: string | null;
     viceLeader?: string | null;
     sells?: string | null;
+    /** relação com a Leviatã (cor do carimbo) */
+    tone?: BoardTone;
   };
   /** palavras extras para a busca (apelido, placas, telefone…) */
   keywords?: string;
